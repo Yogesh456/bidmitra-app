@@ -1,0 +1,235 @@
+import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../api.dart';
+import '../models.dart';
+import '../utils.dart';
+import '../widgets.dart';
+
+class HomeScreen extends StatefulWidget {
+  final void Function(Tender) onOpenTender;
+  final void Function({String? sector}) onOpenExplore;
+  const HomeScreen(
+      {super.key, required this.onOpenTender, required this.onOpenExplore});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  AppStats? _stats;
+  AppMeta? _meta;
+  List<Tender> _latest = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        fetchStats(),
+        fetchMeta(),
+        fetchTenders(sort: 'new', limit: 10),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _stats = results[0] as AppStats;
+        _meta = results[1] as AppMeta;
+        _latest = (results[2] as TenderPage).tenders;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Internet ya server se sampark nahi ho paya. Dobara koshish kijiye.';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(Brand.bg),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        color: const Color(Brand.royal),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: _header()),
+            if (_loading)
+              const SliverFillRemaining(child: LoadingView())
+            else if (_error != null)
+              SliverFillRemaining(
+                  child: ErrorView(message: _error!, onRetry: _load))
+            else ...[
+              SliverToBoxAdapter(child: _statsRow()),
+              SliverToBoxAdapter(child: _categories()),
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, 14, 16, 2),
+                  child: Text('Naye Tenders',
+                      style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(Brand.navy))),
+                ),
+              ),
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (_, i) => TenderCard(
+                      tender: _latest[i],
+                      onTap: () => widget.onOpenTender(_latest[i])),
+                  childCount: _latest.length,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    return Container(
+      color: const Color(Brand.navy),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 14, 16, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Namaste 🙏',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800)),
+              ),
+              IconButton(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text(
+                          'Notifications jald aa rahi hain — abhi naye tender Home par dikhte hain.')));
+                },
+                icon: const Icon(PhosphorIconsRegular.bell,
+                    color: Colors.white, size: 23),
+              ),
+            ],
+          ),
+          const Text('Aaj ke live tender, aapke liye',
+              style: TextStyle(color: Color(0xFFB9C4DC), fontSize: 12.5)),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () => widget.onOpenExplore(),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999)),
+              child: const Row(
+                children: [
+                  Icon(PhosphorIconsRegular.magnifyingGlass,
+                      size: 19, color: Color(0xFF64748B)),
+                  SizedBox(width: 9),
+                  Text('Tender, vibhaag ya shahar khojiye…',
+                      style:
+                          TextStyle(color: Color(0xFF64748B), fontSize: 13.5)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statsRow() {
+    final s = _stats!;
+    final items = [
+      (fmtCount(s.totalLive), 'Live Tender'),
+      (fmtCount(s.todayNew), 'Aaj Naye'),
+      (fmtCount(s.closingSoon), 'Jald Band'),
+      ('${s.statesCovered}', 'Rajya Cover'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+      child: Row(
+        children: items
+            .map((it) => Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE3E6EF))),
+                    child: Column(
+                      children: [
+                        Text(it.$1,
+                            style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(Brand.navy))),
+                        const SizedBox(height: 2),
+                        Text(it.$2,
+                            style: const TextStyle(
+                                fontSize: 11, color: Color(0xFF64748B))),
+                      ],
+                    ),
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+  }
+
+  Widget _categories() {
+    final sectors = _meta!.sectors.where((s) => s.count > 0).toList();
+    if (sectors.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Text('Category se dekhiye',
+              style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(Brand.navy))),
+        ),
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: sectors.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final s = sectors[i];
+              return ActionChip(
+                label: Text('${s.label} (${s.count})',
+                    style: const TextStyle(fontSize: 12.5)),
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFFD7DCEA)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999)),
+                onPressed: () => widget.onOpenExplore(sector: s.key),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

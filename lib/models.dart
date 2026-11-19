@@ -1,0 +1,154 @@
+// BidMitra — data models (server ke /api/app jawab se)
+class Tender {
+  final String id;
+  final String title;
+  final String? refNo;
+  final String? org;
+  final String? state;
+  final String? district;
+  final String sector;
+  final String sectorLabel;
+  final String portal;
+  final String portalName;
+  final String portalShort;
+  final String? portalUrl;
+  final int? valueInr;
+  final int? emdInr;
+  final DateTime? publishedAt;
+  final DateTime? closingAt;
+  final int? daysLeft;
+  final DateTime? firstSeenAt;
+
+  Tender({
+    required this.id,
+    required this.title,
+    this.refNo,
+    this.org,
+    this.state,
+    this.district,
+    required this.sector,
+    required this.sectorLabel,
+    required this.portal,
+    required this.portalName,
+    required this.portalShort,
+    this.portalUrl,
+    this.valueInr,
+    this.emdInr,
+    this.publishedAt,
+    this.closingAt,
+    this.daysLeft,
+    this.firstSeenAt,
+  });
+
+  static DateTime? _dt(dynamic v) =>
+      v == null ? null : DateTime.tryParse(v.toString());
+
+  factory Tender.fromJson(Map<String, dynamic> j) => Tender(
+        id: j['id'].toString(),
+        title: (j['title'] ?? '').toString(),
+        refNo: j['refNo']?.toString(),
+        org: j['org']?.toString(),
+        state: j['state']?.toString(),
+        district: j['district']?.toString(),
+        sector: (j['sector'] ?? 'other').toString(),
+        sectorLabel: (j['sectorLabel'] ?? 'Anya').toString(),
+        portal: (j['portal'] ?? '').toString(),
+        portalName: (j['portalName'] ?? '').toString(),
+        portalShort: (j['portalShort'] ?? '').toString(),
+        portalUrl: j['portalUrl']?.toString(),
+        valueInr: (j['valueInr'] as num?)?.toInt(),
+        emdInr: (j['emdInr'] as num?)?.toInt(),
+        publishedAt: _dt(j['publishedAt']),
+        closingAt: _dt(j['closingAt']),
+        daysLeft: (j['daysLeft'] as num?)?.toInt(),
+        firstSeenAt: _dt(j['firstSeenAt']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'refNo': refNo,
+        'org': org,
+        'state': state,
+        'district': district,
+        'sector': sector,
+        'sectorLabel': sectorLabel,
+        'portal': portal,
+        'portalName': portalName,
+        'portalShort': portalShort,
+        'portalUrl': portalUrl,
+        'valueInr': valueInr,
+        'emdInr': emdInr,
+        'publishedAt': publishedAt?.toIso8601String(),
+        'closingAt': closingAt?.toIso8601String(),
+        'daysLeft': daysLeft,
+        'firstSeenAt': firstSeenAt?.toIso8601String(),
+      };
+
+  String get place {
+    final parts = <String>[
+      if (district != null && district!.isNotEmpty) district!,
+      if (state != null && state!.isNotEmpty) state!,
+    ];
+    return parts.join(', ');
+  }
+}
+
+class AppStats {
+  final int totalLive;
+  final int todayNew;
+  final int closingSoon;
+  final int statesCovered;
+  final int districtsCovered;
+  AppStats({
+    required this.totalLive,
+    required this.todayNew,
+    required this.closingSoon,
+    required this.statesCovered,
+    required this.districtsCovered,
+  });
+  factory AppStats.fromJson(Map<String, dynamic> j) => AppStats(
+        totalLive: (j['totalLive'] as num).toInt(),
+        todayNew: (j['todayNew'] as num).toInt(),
+        closingSoon: (j['closingSoon'] as num).toInt(),
+        statesCovered: (j['statesCovered'] as num).toInt(),
+        districtsCovered: (j['districtsCovered'] as num).toInt(),
+      );
+}
+
+class MetaItem {
+  final String name;
+  final int count;
+  MetaItem(this.name, this.count);
+  factory MetaItem.fromJson(Map<String, dynamic> j) =>
+      MetaItem((j['name'] ?? '').toString(), (j['count'] as num? ?? 0).toInt());
+}
+
+class SectorItem {
+  final String key;
+  final String label;
+  final int count;
+  SectorItem(this.key, this.label, this.count);
+  factory SectorItem.fromJson(Map<String, dynamic> j) => SectorItem(
+      (j['key'] ?? '').toString(),
+      (j['label'] ?? '').toString(),
+      (j['count'] as num? ?? 0).toInt());
+}
+
+class AppMeta {
+  final List<MetaItem> states;
+  final List<MetaItem> districts;
+  final List<SectorItem> sectors;
+  AppMeta({required this.states, required this.districts, required this.sectors});
+  factory AppMeta.fromJson(Map<String, dynamic> j) => AppMeta(
+        states: ((j['states'] as List?) ?? [])
+            .map((e) => MetaItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        districts: ((j['districts'] as List?) ?? [])
+            .map((e) => MetaItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        sectors: ((j['sectors'] as List?) ?? [])
+            .map((e) => SectorItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}

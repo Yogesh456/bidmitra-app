@@ -1,0 +1,42 @@
+name: Build BidMitra APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code lein
+        uses: actions/checkout@v4
+
+      - name: Java 17 setup
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Flutter setup
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.3'
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Code jaanch (analyze)
+        run: flutter analyze
+
+      - name: Release APK banayein
+        run: flutter build apk --release
+
+      - name: APK upload (7 din retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bidmitra-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
