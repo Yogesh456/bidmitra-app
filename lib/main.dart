@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'models.dart';
 import 'utils.dart';
@@ -10,8 +11,15 @@ import 'screens/my_bids.dart';
 import 'screens/profile.dart';
 import 'screens/details.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // en_IN tarikh-data pehle se load — iske bina DateFormat error deta hai
+  // aur Details page blank ho jata hai (v1.0.0 ki gadbad, v1.0.1 me fix).
+  try {
+    await initializeDateFormatting('en_IN', null);
+  } catch (_) {
+    // fmtDate ke paas haath-wala fallback hai — app rukega nahi
+  }
   bookmarks.load();
   runApp(const BidMitraApp());
 }

@@ -31,7 +31,20 @@ String fmtInrFull(int? v) {
 }
 
 final _dateFmt = DateFormat('dd MMM yyyy', 'en_IN');
-String fmtDate(DateTime? d) => d == null ? '—' : _dateFmt.format(d.toLocal());
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+String fmtDate(DateTime? d) {
+  if (d == null) return '—';
+  final l = d.toLocal();
+  try {
+    return _dateFmt.format(l);
+  } catch (_) {
+    // Locale data kabhi uplabdh na ho to bhi page blank na ho — haath se banao
+    return '${l.day} ${_months[l.month - 1]} ${l.year}';
+  }
+}
 
 /// Bharatiya grouping wali poori sankhya (stats ke liye): 15,083 / 1,00,000
 String fmtCount(int v) => _inrPlain.format(v);
