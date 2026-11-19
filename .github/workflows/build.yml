@@ -31,6 +31,15 @@ jobs:
       - name: Code jaanch (analyze)
         run: flutter analyze
 
+      - name: Release signing setup (sthayi keystore)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/app/bidmitra-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=bidmitra\nstoreFile=bidmitra-release.jks\n' "$STORE_PASSWORD" "$KEY_PASSWORD" > android/key.properties
+
       - name: Release APK banayein
         run: flutter build apk --release
 

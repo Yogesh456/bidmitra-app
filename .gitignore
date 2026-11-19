@@ -46,3 +46,7 @@ app.*.map.json
 
 # Flutter SDK sthaniya
 .flutter-sdk/
+
+# Release signing (kabhi commit mat karo)
+key.properties
+*.jks
