@@ -119,7 +119,7 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                      color: Color(daysColor(t.daysLeft)).withOpacity(0.1),
+                      color: Color(daysColor(t.daysLeft)).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

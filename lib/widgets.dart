@@ -90,7 +90,7 @@ class TenderCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Color(daysColor(t.daysLeft)).withOpacity(0.12),
+                      color: Color(daysColor(t.daysLeft)).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
