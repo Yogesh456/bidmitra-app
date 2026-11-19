@@ -7,7 +7,7 @@ import '../models.dart';
 import '../utils.dart';
 import '../widgets.dart';
 
-/// Custom Alerts — upyogkarta apni pasand set karta hai (rajya, category,
+/// Custom Alerts — upyogkarta apni category set karta hai (rajya, category,
 /// shabd, kam-se-kam value); usse match karne wale tender yahin dikhte hain.
 class AlertPrefs {
   String state;
@@ -143,7 +143,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Apni pasand set kijiye',
+                const Text('Apni category set kijiye',
                     style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -247,7 +247,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
             const Padding(
               padding: EdgeInsets.all(20),
               child: Text(
-                'Abhi is pasand se koi tender match nahi kar raha. Pasand thodi dheeli karke dekhiye.',
+                'Abhi in sharton se koi tender match nahi kar raha. Shartein thodi dheeli karke dekhiye.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Color(0xFF555A6E), height: 1.5),
               ),

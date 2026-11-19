@@ -120,7 +120,7 @@ class ProfileScreen extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => const PlansScreen()));
                 }),
                 _item(context, PhosphorIconsRegular.bellRinging, 'My Alerts',
-                    'Apni pasand ke tender ki suchna', () async {
+                    'Apni category ke tender ki suchna', () async {
                   if (!await requireLogin(context)) return;
                   if (!context.mounted) return;
                   Navigator.push(
@@ -162,7 +162,7 @@ class ProfileScreen extends StatelessWidget {
                   showAboutDialog(
                     context: context,
                     applicationName: 'BidMitra',
-                    applicationVersion: '1.2.1',
+                    applicationVersion: '1.2.2',
                     applicationLegalese:
                         'BidMitra — Find. Bid. Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                   );
@@ -170,7 +170,7 @@ class ProfileScreen extends StatelessWidget {
               ]),
               const SizedBox(height: 16),
               Text(
-                'Is phone par ${bookmarks.all.length} tender save hain • ${myBids.count} bids track ho rahi hain • App version 1.2.1',
+                'Is phone par ${bookmarks.all.length} tender save hain • ${myBids.count} bids track ho rahi hain • App version 1.2.2',
                 textAlign: TextAlign.center,
                 style:
                     const TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6)),

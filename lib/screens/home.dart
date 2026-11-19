@@ -65,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = null;
     });
     try {
-      // Login + profile me pasand (category) set ho to Home par sirf wahi tender
+      // Login + profile me category set ho to Home par sirf wahi tender
       final wantPersonal =
           session.isLoggedIn && (session.user?.sectors.isNotEmpty ?? false);
       final results = await Future.wait([
@@ -117,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
                   child: Text(
                       _personalApplied
-                          ? 'Aapki Pasand Ke Tender'
+                          ? 'Aapki Category Ke Tender'
                           : 'Naye Tenders',
                       style: const TextStyle(
                           fontSize: 16.5,
@@ -130,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
                     child: Text(
-                      'Aapki pasand ki category me abhi koi naya tender nahi hai. Explore me saare tender dekh sakte hain.',
+                      'Aapki category me abhi koi naya tender nahi hai. Explore me saare tender dekh sakte hain.',
                       style:
                           TextStyle(color: Color(0xFF555A6E), height: 1.5),
                     ),
@@ -261,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Pasand set na ho to chunne ka nimantran — iske baad Home personal ho jata hai.
+  /// Category set na ho to chunne ka nimantran — iske baad Home personal ho jata hai.
   Widget _interestPrompt() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
@@ -282,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Apni pasand chuniye — phir yahan sirf aapke kaam ke tender dikhenge.',
+                  'Apni category chuniye — phir yahan sirf aapki category ke tender dikhenge.',
                   style: TextStyle(
                       fontSize: 12.5, height: 1.45, color: Color(0xFF92400E)),
                 ),

@@ -75,7 +75,7 @@ class SupportScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFBFDBFE))),
             child: const Text(
-              'Tender bharna mushkil lag raha hai? Hamari team har kadam par saath hai — eligibility se lekar bid jama karne tak. Pasand ki seva par "Request Kijiye" dabaiye, WhatsApp par baat shuru ho jayegi.',
+              'Tender bharna mushkil lag raha hai? Hamari team har kadam par saath hai — eligibility se lekar bid jama karne tak. Apni seva par "Request Kijiye" dabaiye, WhatsApp par baat shuru ho jayegi.',
               style: TextStyle(
                   fontSize: 12.5, height: 1.5, color: Color(0xFF1E3A5F)),
             ),

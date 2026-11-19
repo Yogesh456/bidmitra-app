@@ -61,7 +61,7 @@ class TenderPage {
   final int total;
   final List<Tender> tenders;
 
-  /// Personal feed lagu hua ya nahi (profile ki pasand mili ho tabhi true)
+  /// Personal feed lagu hua ya nahi (profile ki category mili ho tabhi true)
   final bool personalApplied;
   TenderPage(this.total, this.tenders, {this.personalApplied = false});
 }
