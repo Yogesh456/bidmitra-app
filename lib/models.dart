@@ -152,3 +152,62 @@ class AppMeta {
             .toList(),
       );
 }
+
+/// Login kiya hua upyogkarta (server /api/app/me se)
+class AppUser {
+  final String number;
+  final String name;
+  final String firmName;
+  final String gstin;
+  final String pan;
+  final String city;
+  final String state;
+  final List<String> sectors;
+  final String turnoverBand;
+  final String plan;
+
+  const AppUser({
+    required this.number,
+    this.name = '',
+    this.firmName = '',
+    this.gstin = '',
+    this.pan = '',
+    this.city = '',
+    this.state = '',
+    this.sectors = const [],
+    this.turnoverBand = '',
+    this.plan = 'free',
+  });
+
+  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
+        number: (j['number'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        firmName: (j['firmName'] ?? '').toString(),
+        gstin: (j['gstin'] ?? '').toString(),
+        pan: (j['pan'] ?? '').toString(),
+        city: (j['city'] ?? '').toString(),
+        state: (j['state'] ?? '').toString(),
+        sectors: ((j['sectors'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        turnoverBand: (j['turnoverBand'] ?? '').toString(),
+        plan: (j['plan'] ?? 'free').toString(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'number': number,
+        'name': name,
+        'firmName': firmName,
+        'gstin': gstin,
+        'pan': pan,
+        'city': city,
+        'state': state,
+        'sectors': sectors,
+        'turnoverBand': turnoverBand,
+        'plan': plan,
+      };
+
+  String get displayName => firmName.isNotEmpty
+      ? firmName
+      : (name.isNotEmpty ? name : 'BidMitra User');
+}

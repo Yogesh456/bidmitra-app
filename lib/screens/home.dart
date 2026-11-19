@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../api.dart';
 import '../models.dart';
+import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
+import 'alerts.dart';
+import 'calendar.dart';
+import 'notifications.dart';
+import 'support.dart';
+import 'vault.dart';
 
 class HomeScreen extends StatefulWidget {
   final void Function(Tender) onOpenTender;
@@ -72,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ErrorView(message: _error!, onRetry: _load))
             else ...[
               SliverToBoxAdapter(child: _statsRow()),
+              SliverToBoxAdapter(child: _services()),
               SliverToBoxAdapter(child: _categories()),
               const SliverToBoxAdapter(
                 child: Padding(
@@ -108,18 +115,31 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
-                child: Text('Namaste 🙏',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800)),
+              Expanded(
+                child: AnimatedBuilder(
+                  animation: session,
+                  builder: (_, __) {
+                    final u = session.user;
+                    final name = session.isLoggedIn &&
+                            u != null &&
+                            u.name.isNotEmpty
+                        ? ', ${u.name.split(' ').first}'
+                        : '';
+                    return Text('Namaste$name 🙏',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800));
+                  },
+                ),
               ),
               IconButton(
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text(
-                          'Notifications jald aa rahi hain — abhi naye tender Home par dikhte hain.')));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => NotificationsScreen(
+                              onOpenTender: widget.onOpenTender)));
                 },
                 icon: const Icon(PhosphorIconsRegular.bell,
                     color: Colors.white, size: 23),
@@ -186,6 +206,57 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: const TextStyle(
                                 fontSize: 11, color: Color(0xFF64748B))),
                       ],
+                    ),
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+  }
+
+  Widget _services() {
+    final items = <(IconData, String, Widget)>[
+      (
+        PhosphorIconsRegular.bellRinging,
+        'My Alerts',
+        AlertsScreen(onOpenTender: widget.onOpenTender)
+      ),
+      (
+        PhosphorIconsRegular.calendarBlank,
+        'Calendar',
+        CalendarScreen(onOpenTender: widget.onOpenTender)
+      ),
+      (PhosphorIconsRegular.headset, 'Expert Madad', const SupportScreen()),
+      (PhosphorIconsRegular.folderOpen, 'Documents', const VaultScreen()),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Row(
+        children: items
+            .map((it) => Expanded(
+                  child: InkWell(
+                    onTap: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => it.$3)),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border:
+                              Border.all(color: const Color(0xFFE3E6EF))),
+                      child: Column(
+                        children: [
+                          Icon(it.$1, size: 21, color: const Color(Brand.royal)),
+                          const SizedBox(height: 5),
+                          Text(it.$2,
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(Brand.navy))),
+                        ],
+                      ),
                     ),
                   ),
                 ))

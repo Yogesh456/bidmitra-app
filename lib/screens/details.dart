@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
+import '../bids.dart';
 import '../models.dart';
+import '../session.dart';
 import '../utils.dart';
 import '../bookmarks.dart';
+import 'business_profile.dart';
+import 'login.dart';
 
 class TenderDetailsScreen extends StatefulWidget {
   final Tender tender;
@@ -162,6 +166,10 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          _summaryBox(t),
+          const SizedBox(height: 12),
+          _eligibilityBox(t),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -174,6 +182,39 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          AnimatedBuilder(
+            animation: myBids,
+            builder: (_, __) {
+              final inBids = myBids.contains(t.id);
+              return OutlinedButton.icon(
+                onPressed: () async {
+                  if (inBids) {
+                    await myBids.remove(t.id);
+                    _snack('My Bids se hataya gaya');
+                  } else {
+                    await myBids.add(t);
+                    _snack('My Bids me joda gaya — neeche My Bids tab me stage badal sakte hain');
+                  }
+                },
+                icon: Icon(
+                    inBids
+                        ? PhosphorIconsFill.briefcase
+                        : PhosphorIconsRegular.briefcase,
+                    size: 19),
+                label: Text(inBids ? 'My Bids Me Hai ✓' : 'My Bids Me Jodiye',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 14.5)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(Brand.royal),
+                  side: const BorderSide(color: Color(Brand.royal)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
           ElevatedButton.icon(
             onPressed: _openPortal,
             icon: const Icon(PhosphorIconsRegular.arrowSquareOut, size: 19),
@@ -198,6 +239,175 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
           const SizedBox(height: 20),
         ],
       ),
+    );
+  }
+
+  /// Tender ka saral sankshep — uplabdh jaankari se bana hua
+  Widget _summaryBox(Tender t) {
+    final bits = <String>[];
+    bits.add(
+        '${t.org ?? 'Ek sarkari vibhaag'} dwara ${t.sectorLabel} kshetra ka tender nikala gaya hai.');
+    if (t.place.isNotEmpty) bits.add('Sthan: ${t.place}.');
+    if (t.valueInr != null) {
+      bits.add('Anumaanit value ${fmtInrFull(t.valueInr)} hai.');
+    }
+    if (t.emdInr != null && t.emdInr! > 0) {
+      bits.add('EMD ${fmtInrFull(t.emdInr)} lagegi.');
+    }
+    if (t.closingAt != null) {
+      bits.add(
+          'Bid jama karne ki aakhiri tithi ${fmtDate(t.closingAt)} hai (${daysText(t.daysLeft).toLowerCase()}).');
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF9),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFA7F3EA))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(children: [
+            Icon(PhosphorIconsRegular.sparkle,
+                size: 17, color: Color(Brand.teal)),
+            SizedBox(width: 6),
+            Text('Sankshep Me',
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(Brand.navy))),
+          ]),
+          const SizedBox(height: 6),
+          Text(bits.join(' '),
+              style: const TextStyle(
+                  fontSize: 13, height: 1.55, color: Color(0xFF134E4A))),
+        ],
+      ),
+    );
+  }
+
+  /// Profile ke hisaab se match — sector/rajya profile me hai ya nahi
+  Widget _eligibilityBox(Tender t) {
+    return AnimatedBuilder(
+      animation: session,
+      builder: (_, __) {
+        if (!session.isLoggedIn) {
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE3E6EF))),
+            child: Row(
+              children: [
+                const Icon(PhosphorIconsRegular.target,
+                    size: 22, color: Color(Brand.royal)),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Login karke business profile banaiye — phir har tender par dikhega ki woh aapke liye match hai ya nahi.',
+                    style: TextStyle(fontSize: 12.5, height: 1.45),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen())),
+                  child: const Text('Login'),
+                ),
+              ],
+            ),
+          );
+        }
+        final u = session.user!;
+        final checks = <(bool?, String)>[
+          (
+            u.sectors.isEmpty ? null : u.sectors.contains(t.sector),
+            'Category: ${t.sectorLabel}'
+          ),
+          (
+            u.state.isEmpty ? null : (t.state != null && u.state == t.state),
+            'Rajya: ${t.state ?? '—'} (aapka: ${u.state.isEmpty ? 'set nahi' : u.state})'
+          ),
+        ];
+        final matched = checks.where((c) => c.$1 == true).length;
+        final known = checks.where((c) => c.$1 != null).length;
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE3E6EF))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                const Icon(PhosphorIconsRegular.target,
+                    size: 19, color: Color(Brand.royal)),
+                const SizedBox(width: 7),
+                const Text('Aapke Profile Se Match',
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(Brand.navy))),
+                const Spacer(),
+                if (known > 0)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                        color: matched == known
+                            ? const Color(0xFFDCF5F0)
+                            : const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(999)),
+                    child: Text('$matched/$known match',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: matched == known
+                                ? const Color(0xFF0F766E)
+                                : const Color(0xFF92400E))),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              ...checks.map((c) => Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(children: [
+                      Icon(
+                        c.$1 == true
+                            ? PhosphorIconsFill.checkCircle
+                            : c.$1 == false
+                                ? PhosphorIconsFill.xCircle
+                                : PhosphorIconsRegular.minusCircle,
+                        size: 16,
+                        color: c.$1 == true
+                            ? const Color(Brand.teal)
+                            : c.$1 == false
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                          child: Text(c.$2,
+                              style: const TextStyle(fontSize: 12.5))),
+                    ]),
+                  )),
+              if (u.sectors.isEmpty || u.state.isEmpty)
+                TextButton(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const BusinessProfileScreen())),
+                  child: const Text('Profile poora kijiye →',
+                      style: TextStyle(fontSize: 12.5)),
+                ),
+              const Text(
+                'Note: Ye sirf profile ke hisaab se sanket hai. Asli yogyata tender document me di shartein tay karti hain.',
+                style: TextStyle(fontSize: 11, color: Color(0xFF8A90A6)),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

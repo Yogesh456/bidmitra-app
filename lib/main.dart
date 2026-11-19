@@ -4,6 +4,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'models.dart';
 import 'utils.dart';
 import 'bookmarks.dart';
+import 'session.dart';
+import 'bids.dart';
 import 'screens/home.dart';
 import 'screens/explore.dart';
 import 'screens/saved.dart';
@@ -21,6 +23,8 @@ Future<void> main() async {
     // fmtDate ke paas haath-wala fallback hai — app rukega nahi
   }
   bookmarks.load();
+  session.load();
+  myBids.load();
   runApp(const BidMitraApp());
 }
 
@@ -131,8 +135,8 @@ class _MainShellState extends State<MainShell> {
           initialSector: _exploreSector,
           onOpenTender: _openTender),
       SavedScreen(onOpenTender: _openTender),
-      const MyBidsScreen(),
-      const ProfileScreen(),
+      MyBidsScreen(onOpenTender: _openTender),
+      ProfileScreen(onOpenTender: _openTender),
     ];
     return Scaffold(
       body: IndexedStack(index: _tab, children: pages),

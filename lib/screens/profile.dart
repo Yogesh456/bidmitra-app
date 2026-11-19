@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import '../utils.dart';
+import '../bids.dart';
 import '../bookmarks.dart';
+import '../models.dart';
+import '../session.dart';
+import '../utils.dart';
+import 'alerts.dart';
+import 'business_profile.dart';
+import 'calendar.dart';
 import 'login.dart';
 import 'plans.dart';
+import 'support.dart';
+import 'vault.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final void Function(Tender) onOpenTender;
+  const ProfileScreen({super.key, required this.onOpenTender});
 
   @override
   Widget build(BuildContext context) {
@@ -19,92 +28,147 @@ class ProfileScreen extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         elevation: 0,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: const Color(Brand.navy),
-                borderRadius: BorderRadius.circular(14)),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 26,
-                  backgroundColor: Color(0xFF22345E),
-                  child: Icon(PhosphorIconsRegular.userCircle,
-                      size: 30, color: Colors.white),
+      body: AnimatedBuilder(
+        animation: Listenable.merge([session, bookmarks, myBids]),
+        builder: (_, __) {
+          final u = session.user;
+          final loggedIn = session.isLoggedIn;
+          return ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                    color: const Color(Brand.navy),
+                    borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 26,
+                      backgroundColor: Color(0xFF22345E),
+                      child: Icon(PhosphorIconsRegular.userCircle,
+                          size: 30, color: Colors.white),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              loggedIn ? u!.displayName : 'Guest User',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(
+                            loggedIn
+                                ? '+91 ${u!.number} • ${u.plan == 'free' ? 'Free Plan' : u.plan}'
+                                : 'Free Plan • Login karke profile banaiye',
+                            style: const TextStyle(
+                                color: Color(0xFFB9C4DC), fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!loggedIn)
+                      OutlinedButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const LoginScreen())),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Color(0xFF4A5B85))),
+                        child: const Text('Login'),
+                      )
+                    else
+                      OutlinedButton(
+                        onPressed: () async {
+                          await session.logout();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('Logout ho gaya.')));
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Color(0xFF4A5B85))),
+                        child: const Text('Logout'),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Guest User',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800)),
-                      SizedBox(height: 2),
-                      Text('Free Plan • Login jald aa raha hai',
-                          style: TextStyle(
-                              color: Color(0xFFB9C4DC), fontSize: 12.5)),
-                    ],
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const LoginScreen())),
-                  style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFF4A5B85))),
-                  child: const Text('Login'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          _menuCard([
-            _item(context, PhosphorIconsRegular.crown, 'Plans & Subscription',
-                'Free / Professional / Business', () {
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const PlansScreen()));
-            }),
-            _item(context, PhosphorIconsRegular.bookmarkSimple, 'Saved Tenders',
-                'Bookmark kiye hue tender (neeche Saved tab me bhi)', () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Saved tender neeche "Saved" tab me milenge.')));
-            }),
-            _item(context, PhosphorIconsRegular.headset, 'Expert Support',
-                'Tender bharne me madad — jald aa raha hai', () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text(
-                      'Expert support seva jald shuru hogi — GeM, DSC, documentation madad ke saath.')));
-            }),
-          ]),
-          const SizedBox(height: 12),
-          _menuCard([
-            _item(context, PhosphorIconsRegular.info, 'BidMitra ke baare me',
-                'Your Partner from Bid to Win', () {
-              showAboutDialog(
-                context: context,
-                applicationName: 'BidMitra',
-                applicationVersion: '1.0.1',
-                applicationLegalese:
-                    'BidMitra — Find. Bid. Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
-              );
-            }),
-          ]),
-          const SizedBox(height: 16),
-          AnimatedBuilder(
-            animation: bookmarks,
-            builder: (_, __) => Text(
-              'Is phone par ${bookmarks.all.length} tender save hain • App version 1.0.1',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6)),
-            ),
-          ),
-        ],
+              ),
+              const SizedBox(height: 14),
+              _menuCard([
+                _item(context, PhosphorIconsRegular.buildings,
+                    'Business Profile',
+                    loggedIn
+                        ? 'Firm, GSTIN, PAN aur ruchi ke kshetra'
+                        : 'Login karke firm ki jaankari jodiye', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const BusinessProfileScreen()));
+                }),
+                _item(context, PhosphorIconsRegular.crown,
+                    'Plans & Subscription', 'Free / Professional / Business',
+                    () {
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const PlansScreen()));
+                }),
+                _item(context, PhosphorIconsRegular.bellRinging, 'My Alerts',
+                    'Apni pasand ke tender ki suchna', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              AlertsScreen(onOpenTender: onOpenTender)));
+                }),
+                _item(context, PhosphorIconsRegular.headset, 'Expert Support',
+                    'Tender bharne, GeM aur documentation me madad', () {
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const SupportScreen()));
+                }),
+              ]),
+              const SizedBox(height: 12),
+              _menuCard([
+                _item(context, PhosphorIconsRegular.folderOpen,
+                    'Document Vault', 'Bid ke kagazon ki checklist', () {
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const VaultScreen()));
+                }),
+                _item(context, PhosphorIconsRegular.calendarBlank,
+                    'Tender Calendar', 'Band hone ki tithi ke hisaab se tender',
+                    () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              CalendarScreen(onOpenTender: onOpenTender)));
+                }),
+                _item(context, PhosphorIconsRegular.info, 'BidMitra ke baare me',
+                    'Your Partner from Bid to Win', () {
+                  showAboutDialog(
+                    context: context,
+                    applicationName: 'BidMitra',
+                    applicationVersion: '1.1.0',
+                    applicationLegalese:
+                        'BidMitra — Find. Bid. Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
+                  );
+                }),
+              ]),
+              const SizedBox(height: 16),
+              Text(
+                'Is phone par ${bookmarks.all.length} tender save hain • ${myBids.count} bids track ho rahi hain • App version 1.1.0',
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

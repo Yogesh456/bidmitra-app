@@ -3,7 +3,8 @@ import 'package:http/http.dart' as http;
 import 'models.dart';
 
 // BidMitra ka apna server (WebDedis VPS) — app yahi se live tender padhta hai.
-const String kApiBase = 'http://103.190.243.41:8025/api/app';
+// HTTPS domain (DuckDNS) — app.bidmitra.in bhi yahi backend deta hai.
+const String kApiBase = 'https://bidmitra.duckdns.org/api/app';
 
 class ApiException implements Exception {
   final String message;
@@ -12,17 +13,37 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-Future<Map<String, dynamic>> _getJson(String path) async {
-  final uri = Uri.parse('$kApiBase$path');
-  final res = await http.get(uri).timeout(const Duration(seconds: 25));
-  if (res.statusCode != 200) {
-    throw ApiException('Server jawab nahi de raha (${res.statusCode})');
-  }
-  final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-  if (body['ok'] != true) {
-    throw ApiException((body['error'] ?? 'Kuch gadbad ho gayi').toString());
+Map<String, dynamic> _decode(http.Response res) {
+  final body =
+      jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+  if (res.statusCode != 200 || body['ok'] != true) {
+    throw ApiException(
+        (body['error'] ?? 'Server jawab nahi de raha (${res.statusCode})')
+            .toString());
   }
   return body;
+}
+
+Future<Map<String, dynamic>> _getJson(String path, {String? token}) async {
+  final uri = Uri.parse('$kApiBase$path');
+  final res = await http.get(uri, headers: {
+    if (token != null) 'Authorization': 'Bearer $token',
+  }).timeout(const Duration(seconds: 25));
+  return _decode(res);
+}
+
+Future<Map<String, dynamic>> _postJson(String path, Map<String, dynamic> data,
+    {String? token}) async {
+  final uri = Uri.parse('$kApiBase$path');
+  final res = await http
+      .post(uri,
+          headers: {
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode(data))
+      .timeout(const Duration(seconds: 30));
+  return _decode(res);
 }
 
 Future<AppStats> fetchStats() async =>
@@ -61,4 +82,44 @@ Future<TenderPage> fetchTenders({
 Future<Tender> fetchTender(String id) async {
   final body = await _getJson('/tenders/${Uri.encodeComponent(id)}');
   return Tender.fromJson(body['tender'] as Map<String, dynamic>);
+}
+
+// ---------------- OTP Login ----------------
+
+Future<void> sendOtp(String number) async {
+  await _postJson('/auth/send', {'number': number});
+}
+
+/// Sahi code par {token, user} lautata hai.
+Future<({String token, AppUser user})> verifyOtp(
+    String number, String code) async {
+  final body = await _postJson('/auth/verify', {'number': number, 'code': code});
+  return (
+    token: body['token'].toString(),
+    user: AppUser.fromJson(body['user'] as Map<String, dynamic>)
+  );
+}
+
+Future<AppUser> fetchMe(String token) async {
+  final body = await _getJson('/me', token: token);
+  return AppUser.fromJson(body['user'] as Map<String, dynamic>);
+}
+
+Future<AppUser> saveProfile(String token, Map<String, dynamic> fields) async {
+  final body = await _postJson('/me/profile', fields, token: token);
+  return AppUser.fromJson(body['user'] as Map<String, dynamic>);
+}
+
+Future<void> postAppRequest(String? token,
+    {required String type, required String item, String note = ''}) async {
+  await _postJson('/requests', {'type': type, 'item': item, 'note': note},
+      token: token);
+}
+
+Future<void> apiLogout(String token) async {
+  try {
+    await _postJson('/auth/logout', {}, token: token);
+  } catch (_) {
+    // Logout local par hi pakka hai — server jawab na de to bhi aage badho
+  }
 }

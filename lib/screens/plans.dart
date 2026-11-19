@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../api.dart';
+import '../session.dart';
 import '../utils.dart';
+import 'login.dart';
 
 class _Plan {
   final String name;
@@ -37,6 +41,32 @@ const _plans = [
 class PlansScreen extends StatelessWidget {
   const PlansScreen({super.key});
 
+  Future<void> _subscribe(BuildContext context, _Plan p) async {
+    if (!session.isLoggedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Plan request ke liye pehle login kijiye.')));
+      await Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()));
+      if (!session.isLoggedIn || !context.mounted) return;
+    }
+    try {
+      await postAppRequest(session.token,
+          type: 'plan',
+          item: p.name,
+          note: '${p.price}/${p.period} — app se request');
+    } catch (_) {}
+    final msg = Uri.encodeComponent(
+        'Namaste BidMitra, mujhe "${p.name}" plan (${p.price}/${p.period}) lena hai. Mera number: ${session.user!.number}. Kripya activation ki jaankari dijiye.');
+    final uri = Uri.parse('https://wa.me/917089141202?text=$msg');
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Request darj ho gayi hai. WhatsApp number: +91 70891 41202')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -52,7 +82,7 @@ class PlansScreen extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         children: [
           const Text(
-            'Abhi launch offer: sab live tender sabke liye muft hain. Paid plans jald shuru honge — prices yahi rahenge.',
+            'Launch offer: abhi sab live tender sabke liye muft hain. Paid plan chahiye to request bhejiye — hamari team WhatsApp par sampark karke activation kar degi. Online payment jald aa raha hai.',
             style:
                 TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555A6E)),
           ),
@@ -60,7 +90,7 @@ class PlansScreen extends StatelessWidget {
           ..._plans.map((p) => _planCard(context, p)),
           const SizedBox(height: 6),
           const Text(
-            'Expert madad chahiye? Tender bharne, GeM registration aur documentation ki seva Profile → Expert Support se milegi (jald).',
+            'Expert madad chahiye? Tender bharne, GeM registration aur documentation ki seva Home → Expert Madad se milti hai.',
             style:
                 TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF64748B)),
           ),
@@ -145,11 +175,8 @@ class PlansScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text(
-                        'Subscription jald shuru hoga — abhi sab tender muft me dekhiye.')));
-              },
+              onPressed:
+                  p.name == 'Free' ? null : () => _subscribe(context, p),
               style: ElevatedButton.styleFrom(
                 backgroundColor: p.recommended
                     ? const Color(Brand.royal)
@@ -160,7 +187,10 @@ class PlansScreen extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),
               ),
-              child: Text(p.name == 'Free' ? 'Abhi Yahi Plan Hai' : 'Jald Aa Raha Hai',
+              child: Text(
+                  p.name == 'Free'
+                      ? 'Abhi Yahi Plan Hai'
+                      : 'Request Bhejiye — WhatsApp Par',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),

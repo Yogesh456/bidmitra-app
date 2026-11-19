@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../bids.dart';
+import '../models.dart';
 import '../utils.dart';
 
+/// My Bids — asal bid pipeline: har tender kis stage par hai.
 class MyBidsScreen extends StatelessWidget {
-  const MyBidsScreen({super.key});
+  final void Function(Tender)? onOpenTender;
+  const MyBidsScreen({super.key, this.onOpenTender});
 
   @override
   Widget build(BuildContext context) {
-    const steps = [
-      'Shortlisted',
-      'Documents Taiyaar',
-      'Bid Jama (Submitted)',
-      'Technical Evaluation',
-      'Financial Evaluation',
-      'Awarded / Lost',
-    ];
     return Scaffold(
       backgroundColor: const Color(Brand.bg),
       appBar: AppBar(
@@ -24,76 +20,198 @@ class MyBidsScreen extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         elevation: 0,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: AnimatedBuilder(
+        animation: myBids,
+        builder: (_, __) {
+          final items = myBids.all;
+          if (items.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(30),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(PhosphorIconsRegular.briefcase,
+                        size: 42, color: Color(0xFF94A3B8)),
+                    SizedBox(height: 12),
+                    Text(
+                      'Abhi koi bid track nahi ho rahi.\nKisi tender ke page par "My Bids me Jodiye" dabaiye — phir woh yahan stage ke saath dikhegi.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            itemCount: items.length,
+            itemBuilder: (_, i) => _BidCard(
+                entry: items[i],
+                onOpenTender: onOpenTender),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BidCard extends StatelessWidget {
+  final BidEntry entry;
+  final void Function(Tender)? onOpenTender;
+  const _BidCard({required this.entry, this.onOpenTender});
+
+  Color get _stageColor {
+    switch (entry.stage) {
+      case 5:
+        return const Color(0xFF159E92); // Jeet
+      case 6:
+        return const Color(0xFF94A3B8); // Nahi mila
+      case 0:
+        return const Color(0xFF64748B);
+      default:
+        return const Color(Brand.royal);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = entry.tender;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE3E6EF))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
-            child: const Column(
+          InkWell(
+            onTap: onOpenTender == null ? null : () => onOpenTender!(t),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(13, 11, 13, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(Brand.navy),
+                          height: 1.3)),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      if (t.place.isNotEmpty) t.place,
+                      if (t.valueInr != null) fmtInr(t.valueInr),
+                      daysText(t.daysLeft),
+                    ].join(' • '),
+                    style:
+                        const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 6, 8, 10),
+            child: Row(
               children: [
-                Icon(PhosphorIconsRegular.briefcase,
-                    size: 42, color: Color(Brand.royal)),
-                SizedBox(height: 12),
-                Text('Bid Management jald aa raha hai',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(Brand.navy))),
-                SizedBox(height: 8),
-                Text(
-                  'Yahan aap har tender ko bid banne tak track kar payenge — kis stage par hai, kaun se document bache hain, aur result kya aaya.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 13, height: 1.55, color: Color(0xFF555A6E)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                      color: _stageColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999)),
+                  child: Text(bidStages[entry.stage],
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: _stageColor)),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => _changeStage(context),
+                  child: const Text('Stage Badliye',
+                      style: TextStyle(fontSize: 12.5)),
+                ),
+                IconButton(
+                  icon: const Icon(PhosphorIconsRegular.trash,
+                      size: 18, color: Color(0xFF94A3B8)),
+                  onPressed: () async {
+                    await myBids.remove(t.id);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Bid My Bids se hatayi gayi')));
+                    }
+                  },
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          const Text('Bid Pipeline aisi dikhegi:',
-              style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(Brand.navy))),
-          const SizedBox(height: 10),
-          ...steps.asMap().entries.map((e) => Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE3E6EF))),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 13,
-                      backgroundColor: const Color(0xFFEEF2FF),
-                      child: Text('${e.key + 1}',
-                          style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(Brand.royal))),
+          // Chhoti pipeline progress
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 0, 13, 12),
+            child: Row(
+              children: List.generate(7, (i) {
+                final done = i <= entry.stage && entry.stage != 6;
+                final lost = entry.stage == 6 && i == 6;
+                return Expanded(
+                  child: Container(
+                    height: 4,
+                    margin: EdgeInsets.only(right: i == 6 ? 0 : 3),
+                    decoration: BoxDecoration(
+                      color: lost
+                          ? const Color(0xFFDC2626)
+                          : done
+                              ? const Color(Brand.teal)
+                              : const Color(0xFFE3E6EF),
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    const SizedBox(width: 12),
-                    Text(e.value,
-                        style: const TextStyle(
-                            fontSize: 13.5, color: Color(Brand.navy))),
-                  ],
-                ),
-              )),
-          const SizedBox(height: 8),
-          const Text(
-            'Tab tak: jo tender pasand aaye use bookmark se Save kar lijiye — Saved tab me sab milenge.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.5),
+                  ),
+                );
+              }),
+            ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _changeStage(BuildContext context) async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('Bid kis stage par hai?',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Color(Brand.navy))),
+            ),
+            ...bidStages.asMap().entries.map((e) => ListTile(
+                  leading: Icon(
+                    e.key == entry.stage
+                        ? PhosphorIconsFill.checkCircle
+                        : PhosphorIconsRegular.circle,
+                    color: const Color(Brand.royal),
+                    size: 20,
+                  ),
+                  title: Text(e.value, style: const TextStyle(fontSize: 14)),
+                  onTap: () => Navigator.pop(context, e.key),
+                )),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) await myBids.setStage(entry.tender.id, picked);
   }
 }
