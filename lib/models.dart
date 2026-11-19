@@ -55,7 +55,7 @@ class Tender {
         state: j['state']?.toString(),
         district: j['district']?.toString(),
         sector: (j['sector'] ?? 'other').toString(),
-        sectorLabel: (j['sectorLabel'] ?? 'Anya').toString(),
+        sectorLabel: (j['sectorLabel'] ?? 'Others').toString(),
         portal: (j['portal'] ?? '').toString(),
         portalName: (j['portalName'] ?? '').toString(),
         portalShort: (j['portalShort'] ?? '').toString(),
@@ -145,13 +145,21 @@ class AppMeta {
   final List<MetaItem> states;
   final List<MetaItem> districts;
   final List<SectorItem> sectors;
-  AppMeta({required this.states, required this.districts, required this.sectors});
+  final List<SectorItem> sources;
+  AppMeta(
+      {required this.states,
+      required this.districts,
+      required this.sectors,
+      this.sources = const []});
   factory AppMeta.fromJson(Map<String, dynamic> j) => AppMeta(
         states: ((j['states'] as List?) ?? [])
             .map((e) => MetaItem.fromJson(e as Map<String, dynamic>))
             .toList(),
         districts: ((j['districts'] as List?) ?? [])
             .map((e) => MetaItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        sources: ((j['sources'] as List?) ?? [])
+            .map((e) => SectorItem.fromJson(e as Map<String, dynamic>))
             .toList(),
         sectors: ((j['sectors'] as List?) ?? [])
             .map((e) => SectorItem.fromJson(e as Map<String, dynamic>))

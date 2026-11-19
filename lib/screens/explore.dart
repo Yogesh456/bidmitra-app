@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../api.dart';
+import '../custom_alerts.dart';
 import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
@@ -23,7 +24,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String? _state;
   String? _district;
   String? _sector;
+  String? _source;
+  String? _type;
   int _minValue = 0;
+  int _maxValue = 0;
   String _sort = 'new';
   List<Tender> _items = [];
   int _page = 1;
@@ -46,7 +50,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   bool get _advancedActive =>
-      _sector != null || _district != null || _minValue > 0;
+      _sector != null ||
+      _district != null ||
+      _source != null ||
+      _type != null ||
+      _minValue > 0 ||
+      _maxValue > 0;
 
   @override
   void initState() {
@@ -76,10 +85,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
         state: _state,
         district: _district,
         sector: _sector,
+        source: _source,
+        type: _type,
         q: _searchCtrl.text,
         sort: _sort,
         page: page,
         minValue: _minValue,
+        maxValue: _maxValue,
       );
 
   Future<void> _reload() async {
@@ -259,6 +271,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
           const Spacer(),
+          InkWell(
+            onTap: _createAlert,
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(PhosphorIconsRegular.bellRinging,
+                    size: 15, color: Color(Brand.royal)),
+                SizedBox(width: 4),
+                Text('Alert Banaiye',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(Brand.royal))),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           if (!_loading)
             Text('${fmtCount(_total)} tender',
                 style:
@@ -268,12 +297,91 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  /// Blueprint Screen 05 — is khoj/filter ka naam-wala alert banao.
+  Future<void> _createAlert() async {
+    if (!await requireLogin(context)) return;
+    if (!mounted) return;
+    final q = _searchCtrl.text.trim();
+    final sectorLabel = _sector == null
+        ? null
+        : (_meta?.sectors
+            .where((s) => s.key == _sector)
+            .map((s) => s.label)
+            .firstOrNull);
+    final suggested = q.isNotEmpty
+        ? q
+        : (sectorLabel ?? (_state ?? 'Mera Alert'));
+    final nameCtrl = TextEditingController(text: suggested);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Is Khoj Ka Alert',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Jab bhi is khoj se milta hua naya tender aayega, woh My Alerts me dikhega.',
+              style: TextStyle(
+                  fontSize: 13, height: 1.45, color: Color(Brand.secondary)),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Alert Ka Naam',
+                border: OutlineInputBorder(),
+              ),
+              style: const TextStyle(fontSize: 13),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Radd Kijiye')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(
+                  ctx,
+                  nameCtrl.text.trim().isEmpty
+                      ? suggested
+                      : nameCtrl.text.trim()),
+              child: const Text('Alert Banaiye')),
+        ],
+      ),
+    );
+    nameCtrl.dispose();
+    if (name == null || !mounted) return;
+    final ok = await customAlerts.add(CustomAlert(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: name,
+      q: q,
+      sector: _sector ?? '',
+      state: _state ?? '',
+      source: _source ?? '',
+      type: _type ?? '',
+      minValue: _minValue,
+      maxValue: _maxValue,
+    ));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? 'Alert ban gaya — My Alerts me dekhiye'
+            : 'Alert ki seema (5) poori ho gayi hai')));
+  }
+
   Future<void> _openFilters() async {
     final sectors = (_meta?.sectors ?? []).where((s) => s.count > 0).toList();
+    final sources = (_meta?.sources ?? []).where((s) => s.count > 0).toList();
     final districts = (_meta?.districts ?? []).toList();
     var sector = _sector;
     var district = _district;
+    var source = _source;
+    var type = _type;
     var minValue = _minValue;
+    var maxValue = _maxValue;
     final distCtrl = TextEditingController(text: _district ?? '');
     final applied = await showModalBottomSheet<bool>(
       context: context,
@@ -388,6 +496,50 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 fontSize: 12, color: Color(Brand.royal))),
                       ),
                     ),
+                  const SizedBox(height: 18),
+                  const Text('Source',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(Brand.navy))),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      sheetChip('Sab', source == null,
+                          () => setSheet(() => source = null)),
+                      ...sources.map((s) => sheetChip(s.label, source == s.key,
+                          () => setSheet(() => source = s.key))),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const Text('Tender Type',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(Brand.navy))),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      sheetChip('Sab', type == null,
+                          () => setSheet(() => type = null)),
+                      sheetChip('Goods', type == 'goods',
+                          () => setSheet(() => type = 'goods')),
+                      sheetChip('Works', type == 'works',
+                          () => setSheet(() => type = 'works')),
+                      sheetChip('Services', type == 'services',
+                          () => setSheet(() => type = 'services')),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Type ki jaankari kuch portal hi dete hain — is filter par kam tender mil sakte hain.',
+                    style:
+                        TextStyle(fontSize: 12, color: Color(Brand.muted)),
+                  ),
                   const SizedBox(height: 10),
                   const Text('Kam Se Kam Rakam',
                       style: TextStyle(
@@ -410,6 +562,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             () => setSheet(() => minValue = v)),
                     ],
                   ),
+                  const SizedBox(height: 18),
+                  const Text('Zyada Se Zyada Rakam',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(Brand.navy))),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (label, v) in [
+                        ('Sab', 0),
+                        ('₹10 L tak', 1000000),
+                        ('₹50 L tak', 5000000),
+                        ('₹1 Cr tak', 10000000),
+                        ('₹5 Cr tak', 50000000),
+                      ])
+                        sheetChip(label, maxValue == v,
+                            () => setSheet(() => maxValue = v)),
+                    ],
+                  ),
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -417,7 +591,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         onPressed: () => setSheet(() {
                           sector = null;
                           district = null;
+                          source = null;
+                          type = null;
                           minValue = 0;
+                          maxValue = 0;
                           distCtrl.clear();
                         }),
                         child: const Text('Saaf Kijiye',
@@ -467,7 +644,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
       setState(() {
         _sector = sector;
         _district = district;
+        _source = source;
+        _type = type;
         _minValue = minValue;
+        _maxValue = maxValue;
       });
       _reload();
     }

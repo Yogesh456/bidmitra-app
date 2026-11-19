@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
+import '../custom_alerts.dart';
 import '../models.dart';
 import '../utils.dart';
 import '../widgets.dart';
@@ -45,6 +46,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
   bool _loading = true;
   bool _saving = false;
 
+  /// Custom (naam-wale) alerts ke match — alert id → (kul, pehle kuch tender)
+  final Map<String, ({int total, List<Tender> top})> _alertMatches = {};
+  bool _alertsLoading = true;
+
   @override
   void initState() {
     super.initState();
@@ -64,7 +69,31 @@ class _AlertsScreenState extends State<AlertsScreen> {
     if (mounted) {
       setState(() {});
       _refreshMatches();
+      _refreshAlertMatches();
     }
+  }
+
+  Future<void> _refreshAlertMatches() async {
+    setState(() => _alertsLoading = true);
+    for (final a in customAlerts.all) {
+      try {
+        final page = await fetchTenders(
+          state: a.state.isEmpty ? null : a.state,
+          sector: a.sector.isEmpty ? null : a.sector,
+          source: a.source.isEmpty ? null : a.source,
+          type: a.type.isEmpty ? null : a.type,
+          q: a.q.isEmpty ? null : a.q,
+          sort: 'new',
+          limit: 3,
+          minValue: a.minValue,
+          maxValue: a.maxValue,
+        );
+        _alertMatches[a.id] = (total: page.total, top: page.tenders);
+      } catch (_) {
+        // kisi ek alert ke fail hone par baaki chalte rahenge
+      }
+    }
+    if (mounted) setState(() => _alertsLoading = false);
   }
 
   Future<void> _refreshMatches() async {
@@ -218,6 +247,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          _customAlertsSection(),
+          const SizedBox(height: 16),
           Row(children: [
             const Text('Match karne wale tender',
                 style: TextStyle(
@@ -258,6 +289,106 @@ class _AlertsScreenState extends State<AlertsScreen> {
           const SizedBox(height: 10),
         ],
       ),
+    );
+  }
+
+  /// Blueprint Screen 18 — naam-wale Custom Alerts (Explore se bante hain)
+  Widget _customAlertsSection() {
+    final labels = <String, String>{
+      for (final s in (_meta?.sectors ?? <SectorItem>[])) s.key: s.label
+    };
+    return AnimatedBuilder(
+      animation: customAlerts,
+      builder: (_, __) {
+        final alerts = customAlerts.all;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Custom Alerts',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Color(Brand.navy))),
+            const SizedBox(height: 4),
+            const Text(
+              'Explore me khoj karke "Alert Banaiye" se naam-wale alert bante hain. Yahan har alert ke naye match dikhte hain.',
+              style: TextStyle(
+                  fontSize: 12, height: 1.45, color: Color(Brand.muted)),
+            ),
+            const SizedBox(height: 10),
+            if (alerts.isEmpty)
+              const Text('Abhi koi custom alert nahi hai.',
+                  style: TextStyle(color: Color(Brand.secondary)))
+            else
+              for (final a in alerts) ...[
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(Brand.cardRadius),
+                      border: Border.all(color: const Color(Brand.border))),
+                  child: Row(
+                    children: [
+                      const Icon(PhosphorIconsRegular.bellRinging,
+                          size: 20, color: Color(Brand.royal)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.name,
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(Brand.navy))),
+                            const SizedBox(height: 2),
+                            Text(a.summary(labels),
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(Brand.muted))),
+                          ],
+                        ),
+                      ),
+                      if (_alertsLoading)
+                        const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Color(Brand.royal)))
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                              color: const Color(Brand.tint),
+                              borderRadius: BorderRadius.circular(999)),
+                          child: Text(
+                              '${_alertMatches[a.id]?.total ?? 0} match',
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(Brand.royal))),
+                        ),
+                      IconButton(
+                        icon: const Icon(PhosphorIconsRegular.trash,
+                            size: 18, color: Color(Brand.danger)),
+                        onPressed: () async {
+                          await customAlerts.remove(a.id);
+                          _snack('Alert hataya gaya');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                if (!_alertsLoading &&
+                    (_alertMatches[a.id]?.top.isNotEmpty ?? false))
+                  ...(_alertMatches[a.id]!.top.map((t) => TenderCard(
+                      tender: t, onTap: () => widget.onOpenTender(t)))),
+                const SizedBox(height: 10),
+              ],
+          ],
+        );
+      },
     );
   }
 

@@ -14,22 +14,43 @@ const bidStages = [
   'Nahi Mila',
 ];
 
+/// Bid workspace ki document checklist (Blueprint Screen 14)
+const bidDocChecklist = [
+  'GST Certificate',
+  'PAN Card',
+  'Udyam Registration',
+  'ITR / Financial Statements',
+  'Anubhav Praman Patra',
+  'Technical Proposal',
+  'EMD Saboot',
+  'Financial Bid / BOQ',
+];
+
 class BidEntry {
   final Tender tender;
   int stage;
   String note;
+
+  /// Checklist: document ka naam → taiyaar hai ya nahi
+  final Map<String, bool> docs;
   final DateTime addedAt;
   BidEntry({
     required this.tender,
     this.stage = 0,
     this.note = '',
+    Map<String, bool>? docs,
     required this.addedAt,
-  });
+  }) : docs = docs ?? {};
+
+  int get docsDone => bidDocChecklist.where((d) => docs[d] == true).length;
+  int get docsTotal => bidDocChecklist.length;
+  double get docsProgress => docsTotal == 0 ? 0 : docsDone / docsTotal;
 
   Map<String, dynamic> toJson() => {
         'tender': tender.toJson(),
         'stage': stage,
         'note': note,
+        'docs': docs,
         'addedAt': addedAt.toIso8601String(),
       };
 
@@ -37,6 +58,8 @@ class BidEntry {
         tender: Tender.fromJson(j['tender'] as Map<String, dynamic>),
         stage: (j['stage'] as num? ?? 0).toInt(),
         note: (j['note'] ?? '').toString(),
+        docs: ((j['docs'] as Map?) ?? {}).map(
+            (k, v) => MapEntry(k.toString(), v == true)),
         addedAt:
             DateTime.tryParse((j['addedAt'] ?? '').toString()) ?? DateTime.now(),
       );
@@ -101,6 +124,14 @@ class MyBids extends ChangeNotifier {
     final e = entryFor(tenderId);
     if (e == null) return;
     e.note = note;
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> setDoc(String tenderId, String doc, bool done) async {
+    final e = entryFor(tenderId);
+    if (e == null) return;
+    e.docs[doc] = done;
     await _save();
     notifyListeners();
   }

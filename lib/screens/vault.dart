@@ -43,6 +43,54 @@ const _defaultDocs = [
   'Shop Act / Gumasta Licence',
 ];
 
+/// Blueprint Screen 19 — Vault ki shreniyan (folder samuh)
+const vaultGroups = [
+  'Business Registrations',
+  'Financial Documents',
+  'Certificates & Licences',
+  'Work Experience',
+  'Declaration Templates',
+  'Other',
+];
+
+String vaultGroupOfDoc(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('gst') ||
+      n.contains('pan') ||
+      n.contains('udyam') ||
+      n.contains('registration') ||
+      n.contains('shop act') ||
+      n.contains('gumasta')) {
+    return 'Business Registrations';
+  }
+  if (n.contains('itr') ||
+      n.contains('balance sheet') ||
+      n.contains('cheque') ||
+      n.contains('bank') ||
+      n.contains('ca certificate') ||
+      n.contains('turnover')) {
+    return 'Financial Documents';
+  }
+  if (n.contains('work order') ||
+      n.contains('experience') ||
+      n.contains('completion')) {
+    return 'Work Experience';
+  }
+  if (n.contains('dsc') ||
+      n.contains('digital signature') ||
+      n.contains('licence') ||
+      n.contains('license') ||
+      n.contains('certificate')) {
+    return 'Certificates & Licences';
+  }
+  if (n.contains('declaration') ||
+      n.contains('affidavit') ||
+      n.contains('undertaking')) {
+    return 'Declaration Templates';
+  }
+  return 'Other';
+}
+
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key});
 
@@ -57,11 +105,33 @@ class _VaultScreenState extends State<VaultScreen> {
   bool _filesLoading = true;
   bool _uploading = false;
 
+  /// Server file ke naam → uski shreni (phone par rakhi jaati hai)
+  Map<String, String> _fileGroups = {};
+
   @override
   void initState() {
     super.initState();
     _load();
     _loadFiles();
+    _loadFileGroups();
+  }
+
+  Future<void> _loadFileGroups() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString('vault_file_groups_v1');
+      if (raw != null && mounted) {
+        setState(() {
+          _fileGroups = (jsonDecode(raw) as Map)
+              .map((k, v) => MapEntry(k.toString(), v.toString()));
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveFileGroups() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('vault_file_groups_v1', jsonEncode(_fileGroups));
   }
 
   // ---------- Server files (Meri Files) ----------
@@ -97,9 +167,28 @@ class _VaultScreenState extends State<VaultScreen> {
       _snack('File 8 MB se badi hai — chhoti file chunein.');
       return;
     }
+    if (!mounted) return;
+    // File kis shreni me rakhein — Blueprint Screen 19 ke folder samuh
+    final group = await showDialog<String>(
+      context: context,
+      builder: (_) => SimpleDialog(
+        title: const Text('File Kis Shreni Me Rakhein?',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        children: [
+          for (final g in vaultGroups)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, g),
+              child: Text(g, style: const TextStyle(fontSize: 13)),
+            ),
+        ],
+      ),
+    );
+    if (group == null) return;
     setState(() => _uploading = true);
     try {
       await uploadVaultFile(f.name, bytes);
+      _fileGroups[f.name] = group;
+      await _saveFileGroups();
       _snack('File upload ho gayi.');
       await _loadFiles();
     } catch (e) {
@@ -149,6 +238,111 @@ class _VaultScreenState extends State<VaultScreen> {
     } catch (e) {
       _snack(e is ApiException ? e.message : 'File hati nahi.');
     }
+  }
+
+  Widget _groupHeading(String name, int count) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 6),
+      child: Text('$name ($count)',
+          style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(Brand.navy))),
+    );
+  }
+
+  String _fileGroup(VaultFile f) =>
+      _fileGroups[f.name] ?? vaultGroupOfDoc(f.name);
+
+  List<Widget> _filesGrouped() {
+    final out = <Widget>[];
+    for (final g in vaultGroups) {
+      final inGroup = _files.where((f) => _fileGroup(f) == g).toList();
+      if (inGroup.isEmpty) continue;
+      out.add(_groupHeading(g, inGroup.length));
+      for (final f in inGroup) {
+        out.add(Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(Brand.cardRadius),
+              border: Border.all(color: const Color(Brand.border))),
+          child: ListTile(
+            onTap: () => _openFile(f),
+            leading: const Icon(PhosphorIconsRegular.fileText,
+                size: 22, color: Color(Brand.royal)),
+            title: Text(f.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(Brand.navy))),
+            subtitle: Text('${_fmtSize(f.size)} • ${fmtDate(f.at)}',
+                style:
+                    const TextStyle(fontSize: 12, color: Color(Brand.muted))),
+            trailing: IconButton(
+              icon: const Icon(PhosphorIconsRegular.trash,
+                  size: 19, color: Color(Brand.danger)),
+              onPressed: () => _deleteFile(f),
+            ),
+          ),
+        ));
+      }
+    }
+    return out;
+  }
+
+  List<Widget> _docsGrouped() {
+    final out = <Widget>[];
+    for (final g in vaultGroups) {
+      final inGroup = _docs.where((d) => vaultGroupOfDoc(d.name) == g).toList();
+      if (inGroup.isEmpty) continue;
+      out.add(_groupHeading(g, inGroup.length));
+      for (final d in inGroup) {
+        out.add(Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(Brand.cardRadius),
+              border: Border.all(color: const Color(Brand.border))),
+          child: ListTile(
+            leading: Checkbox(
+              value: d.have,
+              activeColor: const Color(Brand.teal),
+              onChanged: (v) {
+                setState(() => d.have = v ?? false);
+                _save();
+              },
+            ),
+            title: Text(d.name,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(Brand.navy),
+                    decoration:
+                        d.have ? null : TextDecoration.lineThrough,
+                    decorationColor: const Color(Brand.muted))),
+            subtitle: d.expiry != null
+                ? Text('Validity: ${fmtDate(d.expiry)}',
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: (d.expiry!.isBefore(DateTime.now()))
+                            ? const Color(Brand.danger)
+                            : const Color(Brand.muted)))
+                : const Text('Validity set nahi hai',
+                    style:
+                        TextStyle(fontSize: 12, color: Color(Brand.muted))),
+            trailing: IconButton(
+              icon: const Icon(PhosphorIconsRegular.calendarPlus,
+                  size: 20, color: Color(Brand.royal)),
+              onPressed: () => _pickExpiry(d),
+            ),
+          ),
+        ));
+      }
+    }
+    return out;
   }
 
   String _fmtSize(int bytes) {
@@ -312,38 +506,7 @@ class _VaultScreenState extends State<VaultScreen> {
                     ),
                   )
                 else
-                  ..._files.map((f) => Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius:
-                                BorderRadius.circular(Brand.cardRadius),
-                            border:
-                                Border.all(color: const Color(Brand.border))),
-                        child: ListTile(
-                          onTap: () => _openFile(f),
-                          leading: const Icon(
-                              PhosphorIconsRegular.fileText,
-                              size: 22,
-                              color: Color(Brand.royal)),
-                          title: Text(f.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(Brand.navy))),
-                          subtitle: Text(
-                              '${_fmtSize(f.size)} • ${fmtDate(f.at)}',
-                              style: const TextStyle(
-                                  fontSize: 12, color: Color(Brand.muted))),
-                          trailing: IconButton(
-                            icon: const Icon(PhosphorIconsRegular.trash,
-                                size: 19, color: Color(Brand.danger)),
-                            onPressed: () => _deleteFile(f),
-                          ),
-                        ),
-                      )),
+                  ..._filesGrouped(),
                 const SizedBox(height: 18),
                 const Text('Document Checklist',
                     style: TextStyle(
@@ -377,48 +540,7 @@ class _VaultScreenState extends State<VaultScreen> {
                   style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
                 ),
                 const SizedBox(height: 10),
-                ..._docs.map((d) => Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(Brand.cardRadius),
-                          border:
-                              Border.all(color: const Color(Brand.border))),
-                      child: ListTile(
-                        leading: Checkbox(
-                          value: d.have,
-                          activeColor: const Color(Brand.teal),
-                          onChanged: (v) {
-                            setState(() => d.have = v ?? false);
-                            _save();
-                          },
-                        ),
-                        title: Text(d.name,
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(Brand.navy),
-                                decoration: d.have
-                                    ? null
-                                    : TextDecoration.lineThrough,
-                                decorationColor: const Color(Brand.muted))),
-                        subtitle: d.expiry != null
-                            ? Text('Validity: ${fmtDate(d.expiry)}',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: (d.expiry!.isBefore(DateTime.now()))
-                                        ? const Color(Brand.danger)
-                                        : const Color(Brand.muted)))
-                            : const Text('Validity set nahi hai',
-                                style: TextStyle(
-                                    fontSize: 12, color: Color(Brand.muted))),
-                        trailing: IconButton(
-                          icon: const Icon(PhosphorIconsRegular.calendarPlus,
-                              size: 20, color: Color(Brand.royal)),
-                          onPressed: () => _pickExpiry(d),
-                        ),
-                      ),
-                    )),
+                ..._docsGrouped(),
                 const SizedBox(height: 8),
                 const Text(
                   'Note: Ye sirf checklist hai — asal document apne paas surakshit rakhein. Bid ke samay portal par upload aapko khud karna hota hai.',

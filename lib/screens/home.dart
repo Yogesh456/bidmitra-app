@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../api.dart';
 import '../models.dart';
+import '../recent.dart';
 import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
 import 'alerts.dart';
 import 'business_profile.dart';
 import 'calendar.dart';
+import 'categories.dart';
 import 'chat.dart';
 import 'notifications.dart';
 import 'support.dart';
@@ -27,6 +29,8 @@ class _HomeScreenState extends State<HomeScreen> {
   AppStats? _stats;
   AppMeta? _meta;
   List<Tender> _latest = [];
+  List<Tender> _highValue = [];
+  int? _personalTotal;
   bool _loading = true;
   String? _error;
   bool _personalApplied = false;
@@ -41,13 +45,19 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _tier = _tierKey();
     session.addListener(_onSessionChange);
+    recentTenders.addListener(_onRecentChange);
     _load();
   }
 
   @override
   void dispose() {
     session.removeListener(_onSessionChange);
+    recentTenders.removeListener(_onRecentChange);
     super.dispose();
+  }
+
+  void _onRecentChange() {
+    if (mounted) setState(() {});
   }
 
   // Login/logout ya plan badle to list taaza karo — paid par details khulti hain,
@@ -75,13 +85,29 @@ class _HomeScreenState extends State<HomeScreen> {
         fetchTenders(sort: 'new', limit: 10, personal: wantPersonal),
       ]);
       if (!mounted) return;
+      final page = results[2] as TenderPage;
       setState(() {
         _stats = results[0] as AppStats;
         _meta = results[1] as AppMeta;
-        _latest = (results[2] as TenderPage).tenders;
-        _personalApplied = (results[2] as TenderPage).personalApplied;
+        _latest = page.tenders;
+        _personalApplied = page.personalApplied;
+        _personalTotal = page.personalApplied ? page.total : null;
         _loading = false;
       });
+      // Sabse bade tender — alag se, iske fail hone par Home nahi rukta
+      try {
+        final ins = await fetchInsights();
+        if (!mounted) return;
+        final raw = (ins['highValue'] as List?) ?? [];
+        setState(() {
+          _highValue = raw
+              .map((e) => Tender.fromJson((e as Map).cast<String, dynamic>()))
+              .take(5)
+              .toList();
+        });
+      } catch (_) {
+        // Market jaankari na mile to Home bina uske chalega
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -107,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverFillRemaining(
                   child: ErrorView(message: _error!, onRetry: _load))
             else ...[
-              SliverToBoxAdapter(child: _statsLine()),
+              SliverToBoxAdapter(child: _statsBoxes()),
               SliverToBoxAdapter(child: _guidanceCard()),
               if (session.isLoggedIn &&
                   (session.user?.sectors.isEmpty ?? false))
@@ -118,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
                   child: Text(
                       _personalApplied
-                          ? 'Aapki Category Ke Tender'
+                          ? 'Recommended — Aapke Liye'
                           : 'Naye Tenders',
                       style: const TextStyle(
                           fontSize: 17,
@@ -146,6 +172,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     childCount: _latest.length,
                   ),
                 ),
+              if (recentTenders.all.isNotEmpty)
+                SliverToBoxAdapter(child: _recentStrip()),
+              if (_highValue.isNotEmpty)
+                SliverToBoxAdapter(child: _highValueSection()),
               SliverToBoxAdapter(child: _services()),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
             ],
@@ -234,14 +264,50 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Ek shaant pankti — dashboard ke bade dabbe nahi (v2 design)
-  Widget _statsLine() {
+  /// Blueprint Screen 04 — chaar sankhya dabbe:
+  /// Live Tender / Aaj Naye / Aapke Liye (matching) / Band Hone Wale
+  Widget _statsBoxes() {
     final s = _stats!;
+    final boxes = <(String, String)>[
+      (fmtCount(s.totalLive), 'Live Tender'),
+      (fmtCount(s.todayNew), 'Aaj Naye'),
+      (_personalTotal != null ? fmtCount(_personalTotal!) : '–', 'Aapke Liye'),
+      (fmtCount(s.closingSoon), 'Band Hone Wale'),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: Text(
-        '${fmtCount(s.totalLive)} live tender  •  ${s.statesCovered} rajya  •  ${fmtCount(s.todayNew)} aaj naye',
-        style: const TextStyle(fontSize: 12, color: Color(Brand.muted)),
+      child: Container(
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Row(
+          children: [
+            for (var i = 0; i < boxes.length; i++) ...[
+              if (i > 0)
+                Container(
+                    width: 1, height: 44, color: const Color(Brand.border)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    children: [
+                      Text(boxes[i].$1,
+                          style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: Color(Brand.navy))),
+                      const SizedBox(height: 2),
+                      Text(boxes[i].$2,
+                          style: const TextStyle(
+                              fontSize: 12, color: Color(Brand.muted))),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -332,6 +398,91 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Blueprint Screen 04 — Recently Viewed (phone par rakhi soochi)
+  Widget _recentStrip() {
+    final items = recentTenders.all;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
+          child: Text('Haal Me Dekhe Hue',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(Brand.navy))),
+        ),
+        SizedBox(
+          height: 96,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final t = items[i];
+              return InkWell(
+                onTap: () => widget.onOpenTender(t),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                child: Container(
+                  width: 230,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(Brand.cardRadius),
+                      border: Border.all(color: const Color(Brand.border))),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                              color: Color(Brand.navy))),
+                      const Spacer(),
+                      Text(
+                        [
+                          t.sectorLabel,
+                          if (t.daysLeft != null) '${t.daysLeft} din bache'
+                        ].join('  •  '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12, color: Color(Brand.muted)),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Blueprint Screen 04 — High-Value Opportunities (insights se)
+  Widget _highValueSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 4),
+          child: Text('Sabse Bade Tender',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(Brand.navy))),
+        ),
+        for (final t in _highValue)
+          TenderCard(tender: t, onTap: () => widget.onOpenTender(t)),
+      ],
+    );
+  }
+
   Widget _services() {
     final items = <(IconData, String, Widget)>[
       (
@@ -397,13 +548,38 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
-          child: Text('Category',
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(Brand.navy))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+          child: Row(
+            children: [
+              const Text('Categories',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Color(Brand.navy))),
+              const Spacer(),
+              InkWell(
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => CategoriesScreen(
+                            onOpenExplore: widget.onOpenExplore))),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Sabhi Dekhiye',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(Brand.royal))),
+                    SizedBox(width: 2),
+                    Icon(PhosphorIconsRegular.caretRight,
+                        size: 14, color: Color(Brand.royal)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         SizedBox(
           height: 38,

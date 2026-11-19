@@ -4,6 +4,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'models.dart';
 import 'utils.dart';
 import 'bookmarks.dart';
+import 'custom_alerts.dart';
+import 'recent.dart';
 import 'session.dart';
 import 'bids.dart';
 import 'screens/home.dart';
@@ -23,6 +25,8 @@ Future<void> main() async {
     // fmtDate ke paas haath-wala fallback hai — app rukega nahi
   }
   bookmarks.load();
+  recentTenders.load();
+  customAlerts.load();
   session.load();
   myBids.load();
   runApp(const BidMitraApp());

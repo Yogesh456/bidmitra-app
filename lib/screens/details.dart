@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../bids.dart';
 import '../models.dart';
+import '../recent.dart';
 import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
@@ -21,17 +22,60 @@ class TenderDetailsScreen extends StatefulWidget {
   State<TenderDetailsScreen> createState() => _TenderDetailsScreenState();
 }
 
-class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
+class _TenderDetailsScreenState extends State<TenderDetailsScreen>
+    with SingleTickerProviderStateMixin {
   late Tender _t;
   bool _refreshing = true;
   String? _aiText;
   bool _aiLoading = false;
 
+  /// Blueprint Screen 07 — 8 tabs
+  late final TabController _tabs;
+  List<Tender> _similar = [];
+  bool _similarLoaded = false;
+
+  static const _tabNames = [
+    'Overview',
+    'Eligibility',
+    'Documents',
+    'Dates',
+    'Corrigendum',
+    'Results',
+    'Contact',
+    'Similar',
+  ];
+
   @override
   void initState() {
     super.initState();
     _t = widget.tender;
+    _tabs = TabController(length: _tabNames.length, vsync: this);
+    _tabs.addListener(() {
+      if (_tabs.index == 7 && !_similarLoaded) _loadSimilar();
+    });
+    recentTenders.record(widget.tender);
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSimilar() async {
+    _similarLoaded = true;
+    try {
+      final page =
+          await fetchTenders(sector: _t.sector, sort: 'closing', limit: 7);
+      if (!mounted) return;
+      setState(() {
+        _similar =
+            page.tenders.where((x) => x.id != _t.id).take(6).toList();
+      });
+    } catch (_) {
+      // Similar na mile to tab khaali sandesh dikhayega
+    }
   }
 
   Future<void> _refresh() async {
@@ -222,83 +266,408 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
       backgroundColor: const Color(Brand.bg),
       appBar: _appBar(),
       bottomNavigationBar: _bottomBar(t),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Column(
         children: [
-          // Mukhya card — title, meta aur saari label-value jaankari ek saath
+          _headerCard(t),
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(Brand.cardRadius),
-                border: Border.all(color: const Color(Brand.border))),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            color: Colors.white,
+            child: TabBar(
+              controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              labelColor: const Color(Brand.royal),
+              unselectedLabelColor: const Color(Brand.muted),
+              indicatorColor: const Color(Brand.royal),
+              labelStyle:
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              unselectedLabelStyle: const TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w500),
+              tabs: [for (final n in _tabNames) Tab(text: n)],
+            ),
+          ),
+          const Divider(height: 1, color: Color(Brand.border)),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
               children: [
-                Text(t.title,
-                    style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Color(Brand.navy),
-                        height: 1.35)),
-                const SizedBox(height: 4),
-                Text(
-                  [t.org ?? '', t.place]
-                      .where((e) => e.isNotEmpty)
-                      .join(' • '),
-                  style: const TextStyle(
-                      fontSize: 12, color: Color(Brand.muted)),
-                ),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Icon(PhosphorIconsRegular.clock,
-                      size: 15, color: Color(daysColor(t.daysLeft))),
-                  const SizedBox(width: 6),
-                  Text(daysText(t.daysLeft),
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(daysColor(t.daysLeft)))),
-                ]),
-                const SizedBox(height: 6),
-                _row('Vibhaag', t.org ?? '—'),
-                _row('Rajya / Jila',
-                    '${t.state ?? '—'} / ${t.district ?? '—'}'),
-                _row('Category', t.sectorLabel),
-                _row('Anumanit Rakam', fmtInrFull(t.valueInr), bold: true),
-                _row('EMD', fmtInrFull(t.emdInr)),
-                _row('Prakashan Tithi', fmtDate(t.publishedAt)),
-                _row('Band Hone Ki Tithi', fmtDate(t.closingAt), bold: true),
-                _row('Ref No.', t.refNo ?? '—'),
-                _row('Portal', t.portalName, last: true),
+                _tabOverview(t),
+                _tabEligibility(t),
+                _tabDocuments(t),
+                _tabDates(t),
+                _tabCorrigendum(t),
+                _tabResults(t),
+                _tabContact(t),
+                _tabSimilar(t),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          _summaryBox(t),
-          const SizedBox(height: 12),
-          _aiBox(),
-          const SizedBox(height: 12),
-          _eligibilityBox(t),
-          const SizedBox(height: 12),
-          _guidanceBox(),
-          const SizedBox(height: 14),
-          const Text(
-            'Poori jaankari, documents aur bid jama karne ke liye sarkari portal par jaiye. Bid hamesha aadhikarik portal par hi bhari jati hai.',
-            style: TextStyle(
-                fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+        ],
+      ),
+    );
+  }
+
+  /// Blueprint Screen 07 ka upari hissa — har tab ke upar sthir rehta hai:
+  /// naam, vibhaag, sthan, bache din, mukhya rakam/EMD/tithiyan, srot + jaanch.
+  Widget _headerCard(Tender t) {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t.title,
+              style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: Color(Brand.navy),
+                  height: 1.35)),
+          const SizedBox(height: 4),
+          Text(
+            [t.org ?? '', t.place].where((e) => e.isNotEmpty).join(' • '),
+            style: const TextStyle(fontSize: 12, color: Color(Brand.muted)),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [
+            Icon(PhosphorIconsRegular.clock,
+                size: 15, color: Color(daysColor(t.daysLeft))),
+            const SizedBox(width: 6),
+            Text(daysText(t.daysLeft),
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(daysColor(t.daysLeft)))),
+            const Spacer(),
+            Text(t.sectorLabel,
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(Brand.royal))),
+          ]),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _miniStat('Anumanit Rakam', fmtInrFull(t.valueInr)),
+              _miniStat('EMD', fmtInrFull(t.emdInr)),
+              _miniStat('Band Hogi', fmtDate(t.closingAt)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Srot: ${t.portalName}  •  BidMitra par pehli jaanch: ${fmtDate(t.firstSeenAt)}',
+            style: const TextStyle(fontSize: 12, color: Color(Brand.muted)),
           ),
           if (_refreshing)
             const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Center(
-                  child: Text('Taaza jaankari laayi ja rahi hai…',
-                      style:
-                          TextStyle(fontSize: 12, color: Color(Brand.muted)))),
+              padding: EdgeInsets.only(top: 6),
+              child: Text('Taaza jaankari laayi ja rahi hai…',
+                  style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
             ),
-          const SizedBox(height: 8),
         ],
       ),
+    );
+  }
+
+  Widget _miniStat(String label, String value) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: const TextStyle(fontSize: 12, color: Color(Brand.muted))),
+          const SizedBox(height: 2),
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Color(Brand.navy))),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabScroll(List<Widget> children) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: children,
+    );
+  }
+
+  Widget _tabOverview(Tender t) {
+    return _tabScroll([
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          children: [
+            _row('Vibhaag', t.org ?? '—'),
+            _row('Rajya / Jila', '${t.state ?? '—'} / ${t.district ?? '—'}'),
+            _row('Category', t.sectorLabel),
+            _row('Anumanit Rakam', fmtInrFull(t.valueInr), bold: true),
+            _row('EMD', fmtInrFull(t.emdInr)),
+            _row('Tender Fee',
+                'Portal par jaankari uplabdh hai'),
+            _row('Prakashan Tithi', fmtDate(t.publishedAt)),
+            _row('Band Hone Ki Tithi', fmtDate(t.closingAt), bold: true),
+            _row('Ref No.', t.refNo ?? '—'),
+            _row('Portal', t.portalName, last: true),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      _summaryBox(t),
+      const SizedBox(height: 12),
+      _aiBox(),
+      const SizedBox(height: 12),
+      _guidanceBox(),
+      const SizedBox(height: 14),
+      const Text(
+        'Poori jaankari, documents aur bid jama karne ke liye sarkari portal par jaiye. Bid hamesha aadhikarik portal par hi bhari jati hai.',
+        style: TextStyle(fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+      ),
+    ]);
+  }
+
+  Widget _tabEligibility(Tender t) {
+    return _tabScroll([
+      _eligibilityBox(t),
+      const SizedBox(height: 12),
+      const Text(
+        'Asli patrata ki shartein — turnover, anubhav, EMD chhoot (MSME/Startup) — tender document me di hoti hain. Documents tab se portal par jaakar NIT padhiye, ya Expert se eligibility jaanch karwaiye (Support sevayein).',
+        style: TextStyle(fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+      ),
+    ]);
+  }
+
+  Widget _tabDocuments(Tender t) {
+    const aam = [
+      'GST Registration',
+      'PAN Card',
+      'Udyam Registration',
+      'ITR / Financial Statements',
+      'Anubhav Praman Patra (Experience Certificate)',
+      'EMD ka Saboot',
+    ];
+    return _tabScroll([
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Tender Documents',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(Brand.navy))),
+            const SizedBox(height: 6),
+            const Text(
+              'Is portal ne documents ki alag soochi prakashit nahi ki hai. Tender document (NIT), specifications aur BOQ aadhikarik portal par uplabdh hote hain.',
+              style: TextStyle(
+                  fontSize: 13, height: 1.55, color: Color(Brand.secondary)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _openPortal,
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(Brand.royal),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(Brand.buttonRadius))),
+                child: const Text('Portal Par Documents Dekhiye',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Aam Taur Par Maange Jaane Wale Documents',
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(Brand.navy))),
+            const SizedBox(height: 8),
+            for (final d in aam)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(children: [
+                  const Icon(PhosphorIconsRegular.fileText,
+                      size: 16, color: Color(Brand.royal)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(d,
+                          style: const TextStyle(
+                              fontSize: 13, color: Color(Brand.navy)))),
+                ]),
+              ),
+            const Text(
+              'Ye aam soochi hai — is tender ki pakki soochi NIT me hi milegi. Apne documents Document Vault me surakshit rakhiye.',
+              style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      _guidanceBox(),
+    ]);
+  }
+
+  Widget _tabDates(Tender t) {
+    return _tabScroll([
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          children: [
+            _row('Prakashan Tithi', fmtDate(t.publishedAt)),
+            _row('Bid Band Hone Ki Tithi', fmtDate(t.closingAt), bold: true),
+            _row('Bache Din', daysText(t.daysLeft)),
+            _row('BidMitra Par Pehli Jaanch', fmtDate(t.firstSeenAt),
+                last: true),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      const Text(
+        'Pre-bid meeting, bid khulne (technical/financial opening) ki tithiyan portal ke tender document me di hoti hain — hamare paas woh jaankari alag se uplabdh nahi hai.',
+        style: TextStyle(fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+      ),
+    ]);
+  }
+
+  Widget _infoTab(String title, String body) {
+    return _tabScroll([
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(Brand.navy))),
+            const SizedBox(height: 6),
+            Text(body,
+                style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.55,
+                    color: Color(Brand.secondary))),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _openPortal,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(Brand.royal),
+                  side: const BorderSide(color: Color(Brand.royal)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(Brand.buttonRadius)),
+                ),
+                child: const Text('Aadhikarik Portal Par Jaanchiye',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  Widget _tabCorrigendum(Tender t) {
+    return _infoTab('Corrigendum (Sudhaar Suchna)',
+        'Is tender ke liye abhi tak koi corrigendum hamare paas darj nahi hai. Sudhaar suchna sabse pehle aadhikarik portal par aati hai — bid se pehle portal par ek baar avashya jaanchiye.');
+  }
+
+  Widget _tabResults(Tender t) {
+    return _infoTab('Bid Results',
+        'Is tender ka result abhi ghoshit nahi hua hai. Tender band hone ke baad result aadhikarik portal par prakashit hota hai — vijeta ka naam aur L1 rakam wahi milegi.');
+  }
+
+  Widget _tabContact(Tender t) {
+    return _tabScroll([
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          children: [
+            _row('Vibhaag / Sangathan', t.org ?? '—'),
+            _row('Sthan', t.place.isEmpty ? '—' : t.place),
+            _row('Portal', t.portalName, last: true),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      const Text(
+        'Kharid vibhaag ke sampark vivaran (naam, phone, email) tender document me diye hote hain. Koi shanka ho to hamare Expert se bhi pooch sakte hain.',
+        style: TextStyle(fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+      ),
+      const SizedBox(height: 12),
+      _guidanceBox(),
+    ]);
+  }
+
+  Widget _tabSimilar(Tender t) {
+    if (_similar.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Isi category ke dusre tender yahan dikhenge. Thoda intezaar kijiye ya Explore me dekhiye.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(Brand.secondary), height: 1.5),
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        for (final s in _similar)
+          TenderCard(
+            tender: s,
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => TenderDetailsScreen(tender: s))),
+          ),
+      ],
     );
   }
 

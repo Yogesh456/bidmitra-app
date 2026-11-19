@@ -1,7 +1,7 @@
 name: bidmitra
 description: BidMitra — Tender ki khabar, sabse pehle. Poore India ke live sarkari tender ek hi app me.
 publish_to: 'none'
-version: 1.3.0+9
+version: 1.4.0+10
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

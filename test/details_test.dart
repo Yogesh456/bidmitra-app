@@ -31,11 +31,24 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Asli details dikhne chahiye
+    // Asli details dikhne chahiye (header + Overview tab dono me aate hain)
     expect(find.text('Supply of Desktop Computers and Printers'),
         findsOneWidget);
-    expect(find.text('30 Nov 2026'), findsOneWidget);
-    expect(find.text('₹24,50,000'), findsOneWidget);
+    expect(find.text('30 Nov 2026'), findsWidgets);
+    expect(find.text('₹24,50,000'), findsWidgets);
+    // Blueprint Screen 07 — 8 tabs hone chahiye
+    for (final tab in [
+      'Overview',
+      'Eligibility',
+      'Documents',
+      'Dates',
+      'Corrigendum',
+      'Results',
+      'Contact',
+      'Similar',
+    ]) {
+      expect(find.text(tab), findsOneWidget, reason: 'Tab gayab: $tab');
+    }
     // v2 design: Portal button neeche sthayi (sticky) bar me hai — bina scroll ke dikhe
     expect(find.text('Portal Par Kholo'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);

@@ -5,6 +5,7 @@ import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
+import 'bid_workspace.dart';
 
 /// My Bids — asal bid pipeline: har tender kis stage par hai.
 class MyBidsScreen extends StatelessWidget {
@@ -51,15 +52,64 @@ class MyBidsScreen extends StatelessWidget {
           }
           return ListView.builder(
             padding: const EdgeInsets.only(top: 8, bottom: 16),
-            itemCount: items.length,
-            itemBuilder: (_, i) => _BidCard(
-                entry: items[i],
-                onOpenTender: onOpenTender),
+            itemCount: items.length + 1,
+            itemBuilder: (_, i) {
+              if (i == 0) return _statsHeader(items);
+              return _BidCard(entry: items[i - 1], onOpenTender: onOpenTender);
+            },
           );
         },
       ),
     );
   }
+}
+
+/// Blueprint Screen 13 — upar ki ginati:
+/// Kul Bids / Taiyaari Me / Jama Ho Gayi / Jeet
+Widget _statsHeader(List<BidEntry> items) {
+  final total = items.length;
+  final preparing = items.where((e) => e.stage <= 1).length;
+  final submitted = items.where((e) => e.stage >= 2 && e.stage <= 4).length;
+  final won = items.where((e) => e.stage == 5).length;
+  final boxes = <(String, String)>[
+    ('$total', 'Kul Bids'),
+    ('$preparing', 'Taiyaari Me'),
+    ('$submitted', 'Jama / Chal Rahi'),
+    ('$won', 'Jeet'),
+  ];
+  return Container(
+    margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(Brand.border))),
+    child: Row(
+      children: [
+        for (var i = 0; i < boxes.length; i++) ...[
+          if (i > 0)
+            Container(width: 1, height: 40, color: const Color(Brand.border)),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Column(
+                children: [
+                  Text(boxes[i].$1,
+                      style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: Color(Brand.navy))),
+                  const SizedBox(height: 2),
+                  Text(boxes[i].$2,
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(Brand.muted))),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _BidCard extends StatelessWidget {
@@ -139,6 +189,15 @@ class _BidCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 TextButton(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              BidWorkspaceScreen(tenderId: t.id))),
+                  child: const Text('Workspace',
+                      style: TextStyle(fontSize: 12)),
+                ),
+                TextButton(
                   onPressed: () => _changeStage(context),
                   child: const Text('Stage Badliye',
                       style: TextStyle(fontSize: 12)),
@@ -159,7 +218,7 @@ class _BidCard extends StatelessWidget {
           ),
           // Chhoti pipeline progress
           Padding(
-            padding: const EdgeInsets.fromLTRB(13, 0, 13, 12),
+            padding: const EdgeInsets.fromLTRB(13, 0, 13, 8),
             child: Row(
               children: List.generate(7, (i) {
                 final done = i <= entry.stage && entry.stage != 6;
@@ -179,6 +238,34 @@ class _BidCard extends StatelessWidget {
                   ),
                 );
               }),
+            ),
+          ),
+          // Documents ki pragati (Blueprint Screen 13/14)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 0, 13, 12),
+            child: Row(
+              children: [
+                const Icon(PhosphorIconsRegular.files,
+                    size: 14, color: Color(Brand.muted)),
+                const SizedBox(width: 6),
+                Text(
+                  'Documents: ${entry.docsDone}/${entry.docsTotal} taiyaar',
+                  style: const TextStyle(
+                      fontSize: 12, color: Color(Brand.muted)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: entry.docsProgress,
+                      minHeight: 5,
+                      backgroundColor: const Color(Brand.border),
+                      color: const Color(Brand.teal),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

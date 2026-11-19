@@ -70,20 +70,26 @@ Future<TenderPage> fetchTenders({
   String? state,
   String? district,
   String? sector,
+  String? source,
+  String? type,
   String? q,
   String sort = 'new',
   int page = 1,
   int limit = 20,
   bool personal = false,
   int minValue = 0,
+  int maxValue = 0,
 }) async {
   final params = <String, String>{'sort': sort, 'page': '$page', 'limit': '$limit'};
   if (state != null && state.isNotEmpty) params['state'] = state;
   if (district != null && district.isNotEmpty) params['district'] = district;
   if (sector != null && sector.isNotEmpty) params['sector'] = sector;
+  if (source != null && source.isNotEmpty) params['source'] = source;
+  if (type != null && type.isNotEmpty) params['type'] = type;
   if (q != null && q.trim().isNotEmpty) params['q'] = q.trim();
   if (personal) params['feed'] = 'personal';
   if (minValue > 0) params['minValue'] = '$minValue';
+  if (maxValue > 0) params['maxValue'] = '$maxValue';
   final qs = Uri(queryParameters: params).query;
   final body = await _getJson('/tenders?$qs');
   final list = ((body['tenders'] as List?) ?? [])

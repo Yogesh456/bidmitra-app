@@ -23,6 +23,8 @@ const supportServices = [
   SupportService('Documentation Taiyaari', 'Bid ke saare kagaz taiyaar karne me madad', 999),
   SupportService('GeM Registration', 'GeM portal par firm ka registration', 999),
   SupportService('GeM Product Listing', 'GeM par product/service listing', 499),
+  SupportService('Digital Signature (DSC)', 'Tender bharne ke liye Class-3 DSC banwane me poori madad', 499),
+  SupportService('Business Registration', 'GST / Udyam registration aur firm ke kagaz taiyaar karwana', 499),
   SupportService('Technical Bid Taiyaari', 'Technical bid ka poora dastavej taiyaar', 1499),
   SupportService('Financial Bid Taiyaari', 'Rate aur financial bid ki taiyaari', 999),
   SupportService('GeM Complete Bid', 'GeM tender ki poori bid, shuru se ant tak', 1999),

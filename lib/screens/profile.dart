@@ -153,7 +153,7 @@ class ProfileScreen extends StatelessWidget {
                         showAboutDialog(
                           context: context,
                           applicationName: 'BidMitra',
-                          applicationVersion: '1.3.0',
+                          applicationVersion: '1.4.0',
                           applicationLegalese:
                               'BidMitra — Your Partner from Bid to Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                         );
@@ -179,7 +179,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 10),
                     Text(
-                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.3.0',
+                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.4.0',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           fontSize: 12, height: 1.5, color: Color(Brand.muted)),
