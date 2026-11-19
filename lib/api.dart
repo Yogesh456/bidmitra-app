@@ -4,7 +4,7 @@ import 'models.dart';
 
 // BidMitra ka apna server (WebDedis VPS) — app yahi se live tender padhta hai.
 // HTTPS domain (DuckDNS) — app.bidmitra.in bhi yahi backend deta hai.
-const String kApiBase = 'https://bidmitra.duckdns.org/api/app';
+const String kApiBase = 'https://app.bidmitra.in/api/app';
 
 class ApiException implements Exception {
   final String message;
