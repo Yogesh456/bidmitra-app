@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../api.dart';
 import '../models.dart';
+import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
 
@@ -29,9 +30,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
   bool _loadingMore = false;
   String? _error;
 
+  String _tier = '';
+
+  String _tierKey() => '${session.isLoggedIn}|${session.user?.plan ?? ''}';
+
+  // Login/plan badle to list taaza — paid par details khulti hain, logout par band.
+  void _onSessionChange() {
+    final k = _tierKey();
+    if (k != _tier) {
+      _tier = k;
+      if (mounted) _reload();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _tier = _tierKey();
+    session.addListener(_onSessionChange);
     _sector = widget.initialSector;
     _scrollCtrl.addListener(() {
       if (_scrollCtrl.position.pixels >
@@ -104,6 +120,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   void dispose() {
+    session.removeListener(_onSessionChange);
     _searchCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();

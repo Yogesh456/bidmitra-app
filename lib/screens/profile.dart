@@ -5,6 +5,7 @@ import '../bookmarks.dart';
 import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
+import '../widgets.dart';
 import 'alerts.dart';
 import 'business_profile.dart';
 import 'calendar.dart';
@@ -119,7 +120,9 @@ class ProfileScreen extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => const PlansScreen()));
                 }),
                 _item(context, PhosphorIconsRegular.bellRinging, 'My Alerts',
-                    'Apni pasand ke tender ki suchna', () {
+                    'Apni pasand ke tender ki suchna', () async {
+                  if (!await requireLogin(context)) return;
+                  if (!context.mounted) return;
                   Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -127,7 +130,9 @@ class ProfileScreen extends StatelessWidget {
                               AlertsScreen(onOpenTender: onOpenTender)));
                 }),
                 _item(context, PhosphorIconsRegular.headset, 'Expert Support',
-                    'Tender bharne, GeM aur documentation me madad', () {
+                    'Tender bharne, GeM aur documentation me madad', () async {
+                  if (!await requireLogin(context)) return;
+                  if (!context.mounted) return;
                   Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const SupportScreen()));
                 }),
@@ -135,13 +140,17 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _menuCard([
                 _item(context, PhosphorIconsRegular.folderOpen,
-                    'Document Vault', 'Bid ke kagazon ki checklist', () {
+                    'Document Vault', 'Bid ke kagazon ki checklist', () async {
+                  if (!await requireLogin(context)) return;
+                  if (!context.mounted) return;
                   Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const VaultScreen()));
                 }),
                 _item(context, PhosphorIconsRegular.calendarBlank,
                     'Tender Calendar', 'Band hone ki tithi ke hisaab se tender',
-                    () {
+                    () async {
+                  if (!await requireLogin(context)) return;
+                  if (!context.mounted) return;
                   Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -153,7 +162,7 @@ class ProfileScreen extends StatelessWidget {
                   showAboutDialog(
                     context: context,
                     applicationName: 'BidMitra',
-                    applicationVersion: '1.1.0',
+                    applicationVersion: '1.2.0',
                     applicationLegalese:
                         'BidMitra — Find. Bid. Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                   );
@@ -161,7 +170,7 @@ class ProfileScreen extends StatelessWidget {
               ]),
               const SizedBox(height: 16),
               Text(
-                'Is phone par ${bookmarks.all.length} tender save hain • ${myBids.count} bids track ho rahi hain • App version 1.1.0',
+                'Is phone par ${bookmarks.all.length} tender save hain • ${myBids.count} bids track ho rahi hain • App version 1.2.0',
                 textAlign: TextAlign.center,
                 style:
                     const TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6)),

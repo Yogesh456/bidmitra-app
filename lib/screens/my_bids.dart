@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../bids.dart';
 import '../models.dart';
+import '../session.dart';
 import '../utils.dart';
+import '../widgets.dart';
 
 /// My Bids — asal bid pipeline: har tender kis stage par hai.
 class MyBidsScreen extends StatelessWidget {
@@ -21,8 +23,11 @@ class MyBidsScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: AnimatedBuilder(
-        animation: myBids,
+        animation: Listenable.merge([myBids, session]),
         builder: (_, __) {
+          if (!session.isLoggedIn) {
+            return const LoginGateView(feature: 'My Bids');
+          }
           final items = myBids.all;
           if (items.isEmpty) {
             return const Center(

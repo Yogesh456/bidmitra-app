@@ -6,9 +6,11 @@ import '../bids.dart';
 import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
+import '../widgets.dart';
 import '../bookmarks.dart';
 import 'business_profile.dart';
 import 'login.dart';
+import 'plans.dart';
 
 class TenderDetailsScreen extends StatefulWidget {
   final Tender tender;
@@ -56,9 +58,119 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  /// Band tender ka roop — sirf naam khula, baaki dhundhla + login/plan ka raasta.
+  Widget _lockedScaffold(Tender t) {
+    return Scaffold(
+      backgroundColor: const Color(Brand.bg),
+      appBar: AppBar(
+        backgroundColor: const Color(Brand.navy),
+        foregroundColor: Colors.white,
+        title: const Text('Tender Details',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE3E6EF))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.title,
+                    style: const TextStyle(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(Brand.navy),
+                        height: 1.35)),
+                const SizedBox(height: 14),
+                const BlurredBars(),
+                const SizedBox(height: 10),
+                const BlurredBars(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          AnimatedBuilder(
+            animation: session,
+            builder: (_, __) {
+              final guest = !session.isLoggedIn;
+              return Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFBFDBFE))),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(PhosphorIconsRegular.lock,
+                          size: 19, color: Color(Brand.royal)),
+                      const SizedBox(width: 8),
+                      Text(
+                          guest
+                              ? 'Details band hain'
+                              : 'Free plan me details band hain',
+                          style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(Brand.navy))),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(
+                      guest
+                          ? 'Is tender ki poori jaankari — value, EMD, band hone ki tithi, vibhaag aur portal link — dekhne ke liye pehle login kijiye. Paid plan lene par saari details khul jayengi.'
+                          : 'Aapke Free plan me sirf tender ka naam dikhta hai. Poori jaankari — value, EMD, tithiyan aur portal link — ke liye koi paid plan lijiye.',
+                      style: const TextStyle(
+                          fontSize: 13, height: 1.55, color: Color(0xFF1E3A5F)),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          if (guest) {
+                            final r = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const LoginScreen()));
+                            if (r == true && mounted) _refresh();
+                          } else {
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const PlansScreen()));
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(Brand.royal),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10))),
+                        child: Text(guest ? 'Login Kijiye' : 'Plans Dekhiye',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 14.5)),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = _t;
+    if (t.locked) return _lockedScaffold(t);
     return Scaffold(
       backgroundColor: const Color(Brand.bg),
       appBar: AppBar(
@@ -74,6 +186,7 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                   ? PhosphorIconsFill.bookmarkSimple
                   : PhosphorIconsRegular.bookmarkSimple),
               onPressed: () async {
+                if (!await requireLogin(context)) return;
                 await bookmarks.toggle(t);
                 _snack(bookmarks.contains(t.id)
                     ? 'Tender save ho gaya'
@@ -188,6 +301,7 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
               final inBids = myBids.contains(t.id);
               return OutlinedButton.icon(
                 onPressed: () async {
+                  if (!await requireLogin(context)) return;
                   if (inBids) {
                     await myBids.remove(t.id);
                     _snack('My Bids se hataya gaya');

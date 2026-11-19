@@ -19,6 +19,9 @@ class Tender {
   final int? daysLeft;
   final DateTime? firstSeenAt;
 
+  /// Guest/Free ke liye server details band karke bhejta hai — sirf naam khula.
+  final bool locked;
+
   Tender({
     required this.id,
     required this.title,
@@ -38,6 +41,7 @@ class Tender {
     this.closingAt,
     this.daysLeft,
     this.firstSeenAt,
+    this.locked = false,
   });
 
   static DateTime? _dt(dynamic v) =>
@@ -62,6 +66,7 @@ class Tender {
         closingAt: _dt(j['closingAt']),
         daysLeft: (j['daysLeft'] as num?)?.toInt(),
         firstSeenAt: _dt(j['firstSeenAt']),
+        locked: j['locked'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -83,6 +88,7 @@ class Tender {
         'closingAt': closingAt?.toIso8601String(),
         'daysLeft': daysLeft,
         'firstSeenAt': firstSeenAt?.toIso8601String(),
+        'locked': locked,
       };
 
   String get place {

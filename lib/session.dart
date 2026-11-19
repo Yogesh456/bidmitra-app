@@ -11,6 +11,7 @@ class Session extends ChangeNotifier {
   bool _loaded = false;
 
   bool get isLoggedIn => token != null && user != null;
+  bool get isPaid => user != null && user!.plan != 'free';
   bool get loaded => _loaded;
 
   Future<void> load() async {
@@ -23,6 +24,7 @@ class Session extends ChangeNotifier {
         token = null; // aadha data — saaf kar do
       }
     } catch (_) {}
+    apiAuthToken = token;
     _loaded = true;
     notifyListeners();
     // Background me profile taaza kar lo (token purana ho to logout)
@@ -43,6 +45,7 @@ class Session extends ChangeNotifier {
 
   Future<void> setLogin(String newToken, AppUser newUser) async {
     token = newToken;
+    apiAuthToken = newToken;
     user = newUser;
     final p = await SharedPreferences.getInstance();
     await p.setString('session_token', newToken);
@@ -60,6 +63,7 @@ class Session extends ChangeNotifier {
   Future<void> logout({bool localOnly = false}) async {
     final t = token;
     token = null;
+    apiAuthToken = null;
     user = null;
     final p = await SharedPreferences.getInstance();
     await p.remove('session_token');

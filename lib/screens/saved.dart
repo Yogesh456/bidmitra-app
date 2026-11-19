@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../models.dart';
+import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
 import '../bookmarks.dart';
@@ -54,8 +55,11 @@ class _SavedScreenState extends State<SavedScreen> {
         ],
       ),
       body: AnimatedBuilder(
-        animation: bookmarks,
+        animation: Listenable.merge([bookmarks, session]),
         builder: (_, __) {
+          if (!session.isLoggedIn) {
+            return const LoginGateView(feature: 'Saved Tenders');
+          }
           final items = bookmarks.all;
           if (items.isEmpty) {
             return const Center(

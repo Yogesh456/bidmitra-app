@@ -28,10 +28,32 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   String? _error;
 
+  String _tier = '';
+
+  String _tierKey() => '${session.isLoggedIn}|${session.user?.plan ?? ''}';
+
   @override
   void initState() {
     super.initState();
+    _tier = _tierKey();
+    session.addListener(_onSessionChange);
     _load();
+  }
+
+  @override
+  void dispose() {
+    session.removeListener(_onSessionChange);
+    super.dispose();
+  }
+
+  // Login/logout ya plan badle to list taaza karo — paid par details khulti hain,
+  // logout par band ho jati hain. Sirf tier badalne par hi reload (baar-baar nahi).
+  void _onSessionChange() {
+    final k = _tierKey();
+    if (k != _tier) {
+      _tier = k;
+      if (mounted) _load();
+    }
   }
 
   Future<void> _load() async {
@@ -134,12 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               IconButton(
-                onPressed: () {
-                  Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => NotificationsScreen(
-                              onOpenTender: widget.onOpenTender)));
+                onPressed: () async {
+                  final nav = Navigator.of(context);
+                  if (!await requireLogin(context)) return;
+                  nav.push(MaterialPageRoute(
+                      builder: (_) => NotificationsScreen(
+                          onOpenTender: widget.onOpenTender)));
                 },
                 icon: const Icon(PhosphorIconsRegular.bell,
                     color: Colors.white, size: 23),
@@ -235,8 +257,12 @@ class _HomeScreenState extends State<HomeScreen> {
         children: items
             .map((it) => Expanded(
                   child: InkWell(
-                    onTap: () => Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => it.$3)),
+                    onTap: () async {
+                      final nav = Navigator.of(context);
+                      if (!await requireLogin(context)) return;
+                      nav.push(
+                          MaterialPageRoute(builder: (_) => it.$3));
+                    },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 3),

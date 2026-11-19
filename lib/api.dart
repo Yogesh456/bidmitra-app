@@ -6,6 +6,10 @@ import 'models.dart';
 // HTTPS domain (DuckDNS) — app.bidmitra.in bhi yahi backend deta hai.
 const String kApiBase = 'https://app.bidmitra.in/api/app';
 
+/// Login token — session.dart ise bharta hai. Isi se server paid upyogkarta ko
+/// pehchankar poori tender-details deta hai; bina token = guest (band details).
+String? apiAuthToken;
+
 class ApiException implements Exception {
   final String message;
   ApiException(this.message);
@@ -26,8 +30,9 @@ Map<String, dynamic> _decode(http.Response res) {
 
 Future<Map<String, dynamic>> _getJson(String path, {String? token}) async {
   final uri = Uri.parse('$kApiBase$path');
+  final t = token ?? apiAuthToken;
   final res = await http.get(uri, headers: {
-    if (token != null) 'Authorization': 'Bearer $token',
+    if (t != null) 'Authorization': 'Bearer $t',
   }).timeout(const Duration(seconds: 25));
   return _decode(res);
 }
@@ -35,11 +40,12 @@ Future<Map<String, dynamic>> _getJson(String path, {String? token}) async {
 Future<Map<String, dynamic>> _postJson(String path, Map<String, dynamic> data,
     {String? token}) async {
   final uri = Uri.parse('$kApiBase$path');
+  final t = token ?? apiAuthToken;
   final res = await http
       .post(uri,
           headers: {
             'Content-Type': 'application/json',
-            if (token != null) 'Authorization': 'Bearer $token',
+            if (t != null) 'Authorization': 'Bearer $t',
           },
           body: jsonEncode(data))
       .timeout(const Duration(seconds: 30));
