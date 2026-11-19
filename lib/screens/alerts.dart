@@ -138,8 +138,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                border: Border.all(color: const Color(Brand.border))),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -151,7 +151,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 const SizedBox(height: 4),
                 const Text(
                     'Jo cheez khaali chhodenge, woh sab par lagu hogi.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
                 const SizedBox(height: 12),
                 _dropdown(
                   label: 'Rajya',
@@ -221,7 +221,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           Row(children: [
             const Text('Match karne wale tender',
                 style: TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                     color: Color(Brand.navy))),
             const SizedBox(width: 8),
@@ -230,7 +230,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFEEF2FF),
+                    color: const Color(Brand.tint),
                     borderRadius: BorderRadius.circular(999)),
                 child: Text('$_total',
                     style: const TextStyle(
@@ -249,7 +249,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
               child: Text(
                 'Abhi in sharton se koi tender match nahi kar raha. Shartein thodi dheeli karke dekhiye.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                style: TextStyle(color: Color(Brand.secondary), height: 1.5),
               ),
             )
           else
@@ -263,17 +263,17 @@ class _AlertsScreenState extends State<AlertsScreen> {
 
   InputDecoration _inputDeco(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+        hintStyle: const TextStyle(fontSize: 13, color: Color(Brand.muted)),
         filled: true,
         fillColor: const Color(0xFFF7F8FB),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFD7DCEA))),
+            borderSide: const BorderSide(color: Color(Brand.border))),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFD7DCEA))),
+            borderSide: const BorderSide(color: Color(Brand.border))),
       );
 
   Widget _dropdown({
@@ -291,19 +291,19 @@ class _AlertsScreenState extends State<AlertsScreen> {
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B))),
+                color: Color(Brand.muted))),
         const SizedBox(height: 5),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
               color: const Color(0xFFF7F8FB),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFD7DCEA))),
+              border: Border.all(color: const Color(Brand.border))),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: safeValue,
               isExpanded: true,
-              style: const TextStyle(fontSize: 13.5, color: Color(Brand.navy)),
+              style: const TextStyle(fontSize: 13, color: Color(Brand.navy)),
               items: items
                   .map((it) => DropdownMenuItem(
                       value: it,

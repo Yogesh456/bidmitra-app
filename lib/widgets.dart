@@ -32,12 +32,12 @@ class LoginGateView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(PhosphorIconsRegular.lock,
-                size: 42, color: Color(0xFF94A3B8)),
+                size: 42, color: Color(Brand.muted)),
             const SizedBox(height: 12),
             Text(
               '$feature ke liye login zaroori hai.\nLogin karke aap ye feature istemal kar sakte hain.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF555A6E), height: 1.5),
+              style: const TextStyle(color: Color(Brand.secondary), height: 1.5),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
@@ -127,17 +127,18 @@ class TenderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tender;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       elevation: 0,
+      color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Color(0xFFE3E6EF)),
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
+        side: const BorderSide(color: Color(Brand.border)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -150,7 +151,7 @@ class TenderCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 15.5,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: Color(Brand.navy),
                           height: 1.3),
@@ -158,90 +159,71 @@ class TenderCard extends StatelessWidget {
                   ),
                   AnimatedBuilder(
                     animation: bookmarks,
-                    builder: (_, __) => IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      icon: Icon(
-                        bookmarks.contains(t.id)
-                            ? PhosphorIconsFill.bookmarkSimple
-                            : PhosphorIconsRegular.bookmarkSimple,
-                        size: 20,
-                        color: const Color(Brand.royal),
+                    builder: (_, __) => SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: Icon(
+                          bookmarks.contains(t.id)
+                              ? PhosphorIconsFill.bookmarkSimple
+                              : PhosphorIconsRegular.bookmarkSimple,
+                          size: 20,
+                          color: const Color(Brand.royal),
+                        ),
+                        onPressed: () async {
+                          if (!await requireLogin(context)) return;
+                          bookmarks.toggle(t);
+                        },
                       ),
-                      onPressed: () async {
-                        if (!await requireLogin(context)) return;
-                        bookmarks.toggle(t);
-                      },
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               if (t.locked) ...[
                 const BlurredBars(),
                 const SizedBox(height: 10),
                 const LockHint(),
               ] else ...[
-              Text(
-                [t.org ?? '', t.place]
-                    .where((e) => e.isNotEmpty)
-                    .join(' • '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF555A6E)),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  if (t.valueInr != null) ...[
-                    Text(fmtInr(t.valueInr),
+                Text(
+                  [t.org ?? '', t.place]
+                      .where((e) => e.isNotEmpty)
+                      .join(' • '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12, color: Color(Brand.muted)),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        t.valueInr != null ? fmtInrFull(t.valueInr) : 'Rakam —',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF166534))),
-                    const SizedBox(width: 10),
-                  ],
-                  if (t.emdInr != null)
-                    Text('EMD ${fmtInr(t.emdInr)}',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Color(0xFF555A6E))),
-                  const Spacer(),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Color(daysColor(t.daysLeft)).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(999),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(Brand.navy)),
+                      ),
                     ),
-                    child: Text(
-                      daysText(t.daysLeft),
+                    Text(
+                      t.closingAt != null
+                          ? 'Band: ${fmtDateShort(t.closingAt)}'
+                          : daysText(t.daysLeft),
                       style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(daysColor(t.daysLeft))),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _miniChip(t.sectorLabel),
-                  const SizedBox(width: 6),
-                  _miniChip(t.portalShort),
-                  if (t.refNo != null) ...[
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text('Ref: ${t.refNo}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 11, color: Color(0xFF8A90A6))),
+                          fontWeight: (t.daysLeft != null && t.daysLeft! <= 7)
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: Color((t.daysLeft != null && t.daysLeft! <= 7)
+                              ? daysColor(t.daysLeft)
+                              : Brand.secondary)),
                     ),
                   ],
-                ],
-              ),
+                ),
               ],
             ],
           ),
@@ -249,17 +231,6 @@ class TenderCard extends StatelessWidget {
       ),
     );
   }
-
-  Widget _miniChip(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(text,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
-      );
 }
 
 /// Loading / error / khaali haalat ke aam roop
@@ -286,11 +257,11 @@ class ErrorView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(PhosphorIconsRegular.cloudSlash,
-                  size: 40, color: Color(0xFF94A3B8)),
+                  size: 40, color: Color(Brand.muted)),
               const SizedBox(height: 12),
               Text(message,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFF555A6E))),
+                  style: const TextStyle(color: Color(Brand.secondary))),
               const SizedBox(height: 14),
               ElevatedButton(
                 onPressed: onRetry,

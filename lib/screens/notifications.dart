@@ -91,7 +91,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         child: Text(
                           'Push notification jald aa raha hai — tab tak naye tender yahan aur Home par milte rahenge.',
                           style: TextStyle(
-                              fontSize: 12, color: Color(0xFF8A90A6)),
+                              fontSize: 12, color: Color(Brand.muted)),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -109,7 +109,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         const SizedBox(width: 8),
         Text(text,
             style: const TextStyle(
-                fontSize: 15.5,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: Color(Brand.navy))),
       ]),

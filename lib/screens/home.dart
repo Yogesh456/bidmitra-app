@@ -8,6 +8,7 @@ import '../widgets.dart';
 import 'alerts.dart';
 import 'business_profile.dart';
 import 'calendar.dart';
+import 'chat.dart';
 import 'notifications.dart';
 import 'support.dart';
 import 'vault.dart';
@@ -106,33 +107,33 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverFillRemaining(
                   child: ErrorView(message: _error!, onRetry: _load))
             else ...[
-              SliverToBoxAdapter(child: _statsRow()),
-              SliverToBoxAdapter(child: _services()),
+              SliverToBoxAdapter(child: _statsLine()),
+              SliverToBoxAdapter(child: _guidanceCard()),
               if (session.isLoggedIn &&
                   (session.user?.sectors.isEmpty ?? false))
                 SliverToBoxAdapter(child: _interestPrompt()),
               SliverToBoxAdapter(child: _categories()),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
                   child: Text(
                       _personalApplied
                           ? 'Aapki Category Ke Tender'
                           : 'Naye Tenders',
                       style: const TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                           color: Color(Brand.navy))),
                 ),
               ),
               if (_personalApplied && _latest.isEmpty)
                 const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
                     child: Text(
                       'Aapki category me abhi koi naya tender nahi hai. Explore me saare tender dekh sakte hain.',
                       style:
-                          TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                          TextStyle(color: Color(Brand.secondary), height: 1.5),
                     ),
                   ),
                 )
@@ -145,7 +146,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     childCount: _latest.length,
                   ),
                 ),
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+              SliverToBoxAdapter(child: _services()),
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
             ],
           ],
         ),
@@ -156,28 +158,40 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _header() {
     return Container(
       color: const Color(Brand.navy),
-      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 14, 16, 18),
+      padding: EdgeInsets.fromLTRB(
+          16, MediaQuery.of(context).padding.top + 14, 16, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: AnimatedBuilder(
-                  animation: session,
-                  builder: (_, __) {
-                    final u = session.user;
-                    final name = session.isLoggedIn &&
-                            u != null &&
-                            u.name.isNotEmpty
-                        ? ', ${u.name.split(' ').first}'
-                        : '';
-                    return Text('Namaste$name 🙏',
-                        style: const TextStyle(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('BidMitra',
+                        style: TextStyle(
                             color: Colors.white,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800));
-                  },
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    AnimatedBuilder(
+                      animation: session,
+                      builder: (_, __) {
+                        final u = session.user;
+                        final sub = session.isLoggedIn &&
+                                u != null &&
+                                u.name.isNotEmpty
+                            ? 'Namaste, ${u.name.split(' ').first} — aapki category ke naye tender'
+                            : 'Aapki category ke naye tender';
+                        return Text(sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Color(0xFFB9C4DC), fontSize: 12));
+                      },
+                    ),
+                  ],
                 ),
               ),
               IconButton(
@@ -193,25 +207,24 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          const Text('Aaj ke live tender, aapke liye',
-              style: TextStyle(color: Color(0xFFB9C4DC), fontSize: 12.5)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           InkWell(
             onTap: () => widget.onOpenExplore(),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(Brand.buttonRadius),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(999)),
+                  borderRadius:
+                      BorderRadius.circular(Brand.buttonRadius)),
               child: const Row(
                 children: [
                   Icon(PhosphorIconsRegular.magnifyingGlass,
-                      size: 19, color: Color(0xFF64748B)),
+                      size: 19, color: Color(Brand.muted)),
                   SizedBox(width: 9),
-                  Text('Tender, vibhaag ya shahar khojiye…',
+                  Text('Tender khojiye...',
                       style:
-                          TextStyle(color: Color(0xFF64748B), fontSize: 13.5)),
+                          TextStyle(color: Color(Brand.muted), fontSize: 13)),
                 ],
               ),
             ),
@@ -221,42 +234,65 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _statsRow() {
+  /// Ek shaant pankti — dashboard ke bade dabbe nahi (v2 design)
+  Widget _statsLine() {
     final s = _stats!;
-    final items = [
-      (fmtCount(s.totalLive), 'Live Tender'),
-      (fmtCount(s.todayNew), 'Aaj Naye'),
-      (fmtCount(s.closingSoon), 'Jald Band'),
-      ('${s.statesCovered}', 'Rajya Cover'),
-    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
-      child: Row(
-        children: items
-            .map((it) => Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE3E6EF))),
-                    child: Column(
-                      children: [
-                        Text(it.$1,
-                            style: const TextStyle(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w800,
-                                color: Color(Brand.navy))),
-                        const SizedBox(height: 2),
-                        Text(it.$2,
-                            style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF64748B))),
-                      ],
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Text(
+        '${fmtCount(s.totalLive)} live tender  •  ${s.statesCovered} rajya  •  ${fmtCount(s.todayNew)} aaj naye',
+        style: const TextStyle(fontSize: 12, color: Color(Brand.muted)),
+      ),
+    );
+  }
+
+  /// Expert guidance ka pravesh — BidMitra sirf jaankari nahi,
+  /// filing aur margdarshan bhi deta hai (user ka order, 2026-11-19).
+  Widget _guidanceCard() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: InkWell(
+        onTap: () async {
+          final nav = Navigator.of(context);
+          if (!await requireLogin(context)) return;
+          nav.push(MaterialPageRoute(builder: (_) => const ChatScreen()));
+        },
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+              color: const Color(Brand.tint),
+              borderRadius: BorderRadius.circular(Brand.cardRadius)),
+          child: const Row(
+            children: [
+              Icon(PhosphorIconsRegular.headset,
+                  size: 26, color: Color(Brand.royal)),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Expert Se Guidance Lijiye',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(Brand.navy))),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tender samajhna, eligibility ya filing — expert se baat kijiye.',
+                      style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: Color(Brand.secondary)),
                     ),
-                  ),
-                ))
-            .toList(),
+                  ],
+                ),
+              ),
+              Icon(PhosphorIconsRegular.caretRight,
+                  size: 18, color: Color(Brand.royal)),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -264,31 +300,31 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Category set na ho to chunne ka nimantran — iske baad Home personal ho jata hai.
   Widget _interestPrompt() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: InkWell(
         onTap: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const BusinessProfileScreen())),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
         child: Container(
-          padding: const EdgeInsets.all(13),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFDE68A))),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(Brand.cardRadius),
+              border: Border.all(color: const Color(Brand.border))),
           child: const Row(
             children: [
               Icon(PhosphorIconsRegular.slidersHorizontal,
-                  size: 20, color: Color(0xFF92400E)),
-              SizedBox(width: 10),
+                  size: 20, color: Color(Brand.royal)),
+              SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Apni category chuniye — phir yahan sirf aapki category ke tender dikhenge.',
                   style: TextStyle(
-                      fontSize: 12.5, height: 1.45, color: Color(0xFF92400E)),
+                      fontSize: 13, height: 1.45, color: Color(Brand.navy)),
                 ),
               ),
               Icon(PhosphorIconsRegular.caretRight,
-                  size: 16, color: Color(0xFF92400E)),
+                  size: 16, color: Color(Brand.muted)),
             ],
           ),
         ),
@@ -312,41 +348,45 @@ class _HomeScreenState extends State<HomeScreen> {
       (PhosphorIconsRegular.folderOpen, 'Documents', const VaultScreen()),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: Row(
-        children: items
-            .map((it) => Expanded(
-                  child: InkWell(
-                    onTap: () async {
-                      final nav = Navigator.of(context);
-                      if (!await requireLogin(context)) return;
-                      nav.push(
-                          MaterialPageRoute(builder: (_) => it.$3));
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border:
-                              Border.all(color: const Color(0xFFE3E6EF))),
-                      child: Column(
-                        children: [
-                          Icon(it.$1, size: 21, color: const Color(Brand.royal)),
-                          const SizedBox(height: 5),
-                          Text(it.$2,
-                              style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(Brand.navy))),
-                        ],
-                      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Container(
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                Container(
+                    width: 1, height: 44, color: const Color(Brand.border)),
+              Expanded(
+                child: InkWell(
+                  onTap: () async {
+                    final nav = Navigator.of(context);
+                    if (!await requireLogin(context)) return;
+                    nav.push(MaterialPageRoute(builder: (_) => items[i].$3));
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Column(
+                      children: [
+                        Icon(items[i].$1,
+                            size: 21, color: const Color(Brand.royal)),
+                        const SizedBox(height: 5),
+                        Text(items[i].$2,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(Brand.navy))),
+                      ],
                     ),
                   ),
-                ))
-            .toList(),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -358,27 +398,28 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text('Category se dekhiye',
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
+          child: Text('Category',
               style: TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                   color: Color(Brand.navy))),
         ),
         SizedBox(
           height: 38,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: sectors.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
               final s = sectors[i];
               return ActionChip(
-                label: Text('${s.label} (${s.count})',
-                    style: const TextStyle(fontSize: 12.5)),
+                label: Text(s.label,
+                    style: const TextStyle(
+                        fontSize: 13, color: Color(Brand.navy))),
                 backgroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFFD7DCEA)),
+                side: const BorderSide(color: Color(Brand.border)),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999)),
                 onPressed: () => widget.onOpenExplore(sector: s.key),

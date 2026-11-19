@@ -5,6 +5,7 @@ import '../api.dart';
 import '../session.dart';
 import '../utils.dart';
 import 'login.dart';
+import 'support.dart';
 
 class _Plan {
   final String name;
@@ -79,23 +80,107 @@ class PlansScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'Launch offer: abhi sab live tender sabke liye muft hain. Paid plan chahiye to request bhejiye — hamari team WhatsApp par sampark karke activation kar degi. Online payment jald aa raha hai.',
+            'Paid plan chahiye to request bhejiye — hamari team WhatsApp par sampark karke activation kar degi. Online payment jald aa raha hai.',
             style:
-                TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF555A6E)),
+                TextStyle(fontSize: 13, height: 1.5, color: Color(Brand.secondary)),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           ..._plans.map((p) => _planCard(context, p)),
-          const SizedBox(height: 6),
-          const Text(
-            'Expert madad chahiye? Tender bharne, GeM registration aur documentation ki seva Home → Expert Madad se milti hai.',
-            style:
-                TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF64748B)),
-          ),
+          const SizedBox(height: 10),
+          _filingSupport(context),
         ],
       ),
+    );
+  }
+
+  /// Filing Support — BidMitra sirf tender ki jaankari nahi deta;
+  /// guidance, documentation aur poori bid filing me bhi saath deta hai.
+  /// (User ka order 2026-11-19: pricing me Filing Support lazmi ho.)
+  Widget _filingSupport(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Filing Support',
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: Color(Brand.navy))),
+        const SizedBox(height: 4),
+        const Text(
+          'Sirf jaankari nahi — expert team aapke saath tender bharti bhi hai: guidance, documentation aur poori bid taiyaari.',
+          style: TextStyle(
+              fontSize: 13, height: 1.5, color: Color(Brand.secondary)),
+        ),
+        const SizedBox(height: 12),
+        ...supportServices.map((s) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(Brand.cardRadius),
+                  border: Border.all(color: const Color(Brand.border))),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.name,
+                            style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(Brand.navy))),
+                        const SizedBox(height: 2),
+                        Text(s.desc,
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(Brand.muted))),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(fmtInrFull(s.price),
+                          style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(Brand.navy))),
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: () => requestSupportService(context, s),
+                        borderRadius:
+                            BorderRadius.circular(Brand.buttonRadius),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                              color: const Color(Brand.royal),
+                              borderRadius: BorderRadius.circular(
+                                  Brand.buttonRadius)),
+                          child: const Text('Request Kijiye',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            )),
+        const SizedBox(height: 4),
+        const Text(
+          'Sawaal hai? Home screen se Expert Chat me expert se seedha baat kijiye.',
+          style: TextStyle(
+              fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+        ),
+      ],
     );
   }
 
@@ -105,11 +190,11 @@ class PlansScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
         border: Border.all(
             color: p.recommended
                 ? const Color(Brand.royal)
-                : const Color(0xFFE3E6EF),
+                : const Color(Brand.border),
             width: p.recommended ? 2 : 1),
       ),
       child: Column(
@@ -119,8 +204,8 @@ class PlansScreen extends StatelessWidget {
             children: [
               Text(p.name,
                   style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                       color: Color(Brand.navy))),
               const Spacer(),
               if (p.recommended)
@@ -133,7 +218,7 @@ class PlansScreen extends StatelessWidget {
                   child: const Text('Recommended',
                       style: TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700)),
                 ),
             ],
@@ -144,14 +229,14 @@ class PlansScreen extends StatelessWidget {
             children: [
               Text(p.price,
                   style: const TextStyle(
-                      fontSize: 26,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: Color(Brand.navy))),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4, left: 4),
                 child: Text('/ ${p.period}',
                     style: const TextStyle(
-                        fontSize: 12.5, color: Color(0xFF64748B))),
+                        fontSize: 12, color: Color(Brand.muted))),
               ),
             ],
           ),
@@ -167,7 +252,7 @@ class PlansScreen extends StatelessWidget {
                     Expanded(
                         child: Text(f,
                             style: const TextStyle(
-                                fontSize: 13.5, color: Color(0xFF333A4D)))),
+                                fontSize: 13, color: Color(Brand.navy)))),
                   ],
                 ),
               )),
@@ -180,12 +265,12 @@ class PlansScreen extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: p.recommended
                     ? const Color(Brand.royal)
-                    : const Color(0xFFEEF2FF),
+                    : const Color(Brand.tint),
                 foregroundColor:
                     p.recommended ? Colors.white : const Color(Brand.royal),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(Brand.buttonRadius)),
               ),
               child: Text(
                   p.name == 'Free'

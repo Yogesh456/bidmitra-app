@@ -9,6 +9,7 @@ import '../utils.dart';
 import '../widgets.dart';
 import '../bookmarks.dart';
 import 'business_profile.dart';
+import 'chat.dart';
 import 'login.dart';
 import 'plans.dart';
 
@@ -23,6 +24,8 @@ class TenderDetailsScreen extends StatefulWidget {
 class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
   late Tender _t;
   bool _refreshing = true;
+  String? _aiText;
+  bool _aiLoading = false;
 
   @override
   void initState() {
@@ -58,32 +61,73 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  Future<void> _toggleSave() async {
+    if (!await requireLogin(context)) return;
+    await bookmarks.toggle(_t);
+    _snack(bookmarks.contains(_t.id)
+        ? 'Tender save ho gaya'
+        : 'Tender saved se hataya gaya');
+  }
+
+  /// AI Assistant — tender ko saral Hindi me samjhata hai (paid plan).
+  Future<void> _aiExplain() async {
+    if (!session.isLoggedIn) {
+      await requireLogin(context);
+      return;
+    }
+    if (!session.isPaid) {
+      Navigator.push(
+          context, MaterialPageRoute(builder: (_) => const PlansScreen()));
+      return;
+    }
+    setState(() => _aiLoading = true);
+    try {
+      final text = await aiExplain(_t.id);
+      if (!mounted) return;
+      setState(() {
+        _aiText = text;
+        _aiLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _aiLoading = false);
+      _snack(e is ApiException
+          ? e.message
+          : 'AI sankshep nahi ban paya. Dobara koshish kijiye.');
+    }
+  }
+
+  AppBar _appBar() => AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(Brand.navy),
+        title: const Text('Tender Details',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        elevation: 0,
+        shape: const Border(
+            bottom: BorderSide(color: Color(Brand.border))),
+      );
+
   /// Band tender ka roop — sirf naam khula, baaki dhundhla + login/plan ka raasta.
   Widget _lockedScaffold(Tender t) {
     return Scaffold(
       backgroundColor: const Color(Brand.bg),
-      appBar: AppBar(
-        backgroundColor: const Color(Brand.navy),
-        foregroundColor: Colors.white,
-        title: const Text('Tender Details',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-      ),
+      appBar: _appBar(),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                border: Border.all(color: const Color(Brand.border))),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(t.title,
                     style: const TextStyle(
-                        fontSize: 17.5,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
                         color: Color(Brand.navy),
                         height: 1.35)),
                 const SizedBox(height: 14),
@@ -101,9 +145,8 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
               return Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFBFDBFE))),
+                    color: const Color(Brand.tint),
+                    borderRadius: BorderRadius.circular(Brand.cardRadius)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -116,8 +159,8 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                               ? 'Details band hain'
                               : 'Free plan me details band hain',
                           style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                               color: Color(Brand.navy))),
                     ]),
                     const SizedBox(height: 8),
@@ -126,7 +169,9 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                           ? 'Is tender ki poori jaankari — value, EMD, band hone ki tithi, vibhaag aur portal link — dekhne ke liye pehle login kijiye. Paid plan lene par saari details khul jayengi.'
                           : 'Aapke Free plan me sirf tender ka naam dikhta hai. Poori jaankari — value, EMD, tithiyan aur portal link — ke liye koi paid plan lijiye.',
                       style: const TextStyle(
-                          fontSize: 13, height: 1.55, color: Color(0xFF1E3A5F)),
+                          fontSize: 13,
+                          height: 1.55,
+                          color: Color(Brand.secondary)),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
@@ -149,12 +194,14 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                         style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(Brand.royal),
                             foregroundColor: Colors.white,
+                            elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10))),
+                                borderRadius: BorderRadius.circular(
+                                    Brand.buttonRadius))),
                         child: Text(guest ? 'Login Kijiye' : 'Plans Dekhiye',
                             style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 14.5)),
+                                fontWeight: FontWeight.w600, fontSize: 15)),
                       ),
                     ),
                   ],
@@ -173,106 +220,55 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
     if (t.locked) return _lockedScaffold(t);
     return Scaffold(
       backgroundColor: const Color(Brand.bg),
-      appBar: AppBar(
-        backgroundColor: const Color(Brand.navy),
-        foregroundColor: Colors.white,
-        title: const Text('Tender Details',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-        actions: [
-          AnimatedBuilder(
-            animation: bookmarks,
-            builder: (_, __) => IconButton(
-              icon: Icon(bookmarks.contains(t.id)
-                  ? PhosphorIconsFill.bookmarkSimple
-                  : PhosphorIconsRegular.bookmarkSimple),
-              onPressed: () async {
-                if (!await requireLogin(context)) return;
-                await bookmarks.toggle(t);
-                _snack(bookmarks.contains(t.id)
-                    ? 'Tender save ho gaya'
-                    : 'Tender saved se hataya gaya');
-              },
-            ),
-          ),
-        ],
-      ),
+      appBar: _appBar(),
+      bottomNavigationBar: _bottomBar(t),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         children: [
+          // Mukhya card — title, meta aur saari label-value jaankari ek saath
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                border: Border.all(color: const Color(Brand.border))),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(t.title,
                     style: const TextStyle(
-                        fontSize: 17.5,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
                         color: Color(Brand.navy),
                         height: 1.35)),
-                const SizedBox(height: 6),
-                if (t.org != null)
-                  Text(t.org!,
-                      style: const TextStyle(
-                          fontSize: 13.5, color: Color(0xFF555A6E))),
-                if (t.place.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Row(children: [
-                      const Icon(PhosphorIconsRegular.mapPin,
-                          size: 14, color: Color(0xFF64748B)),
-                      const SizedBox(width: 4),
-                      Text(t.place,
-                          style: const TextStyle(
-                              fontSize: 13, color: Color(0xFF555A6E))),
-                    ]),
-                  ),
-                const SizedBox(height: 12),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                      color: Color(daysColor(t.daysLeft)).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(PhosphorIconsRegular.clock,
-                          size: 17, color: Color(daysColor(t.daysLeft))),
-                      const SizedBox(width: 7),
-                      Text(daysText(t.daysLeft),
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                              color: Color(daysColor(t.daysLeft)))),
-                    ],
-                  ),
+                const SizedBox(height: 4),
+                Text(
+                  [t.org ?? '', t.place]
+                      .where((e) => e.isNotEmpty)
+                      .join(' • '),
+                  style: const TextStyle(
+                      fontSize: 12, color: Color(Brand.muted)),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
-            child: Column(
-              children: [
-                _row('Tender Value (anumaanit)', fmtInrFull(t.valueInr),
-                    bold: true),
-                _row('EMD', fmtInrFull(t.emdInr)),
-                _row('Prakashit (Published)', fmtDate(t.publishedAt)),
-                _row('Band Hone Ki Tithi (Closing)', fmtDate(t.closingAt),
-                    bold: true),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(PhosphorIconsRegular.clock,
+                      size: 15, color: Color(daysColor(t.daysLeft))),
+                  const SizedBox(width: 6),
+                  Text(daysText(t.daysLeft),
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(daysColor(t.daysLeft)))),
+                ]),
+                const SizedBox(height: 6),
+                _row('Vibhaag', t.org ?? '—'),
+                _row('Rajya / Jila',
+                    '${t.state ?? '—'} / ${t.district ?? '—'}'),
                 _row('Category', t.sectorLabel),
-                _row('Rajya', t.state ?? '—'),
-                _row('Jila', t.district ?? '—'),
+                _row('Anumanit Rakam', fmtInrFull(t.valueInr), bold: true),
+                _row('EMD', fmtInrFull(t.emdInr)),
+                _row('Prakashan Tithi', fmtDate(t.publishedAt)),
+                _row('Band Hone Ki Tithi', fmtDate(t.closingAt), bold: true),
                 _row('Ref No.', t.refNo ?? '—'),
                 _row('Portal', t.portalName, last: true),
               ],
@@ -281,66 +277,16 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
           const SizedBox(height: 12),
           _summaryBox(t),
           const SizedBox(height: 12),
+          _aiBox(),
+          const SizedBox(height: 12),
           _eligibilityBox(t),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBFDBFE))),
-            child: const Text(
-              'Poori jaankari, documents aur bid jama karne ke liye sarkari portal par jaiye. BidMitra sirf tender ki jaankari deta hai — bid hamesha aadhikarik portal par hi bhari jati hai.',
-              style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF1E3A5F)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          AnimatedBuilder(
-            animation: myBids,
-            builder: (_, __) {
-              final inBids = myBids.contains(t.id);
-              return OutlinedButton.icon(
-                onPressed: () async {
-                  if (!await requireLogin(context)) return;
-                  if (inBids) {
-                    await myBids.remove(t.id);
-                    _snack('My Bids se hataya gaya');
-                  } else {
-                    await myBids.add(t);
-                    _snack('My Bids me joda gaya — neeche My Bids tab me stage badal sakte hain');
-                  }
-                },
-                icon: Icon(
-                    inBids
-                        ? PhosphorIconsFill.briefcase
-                        : PhosphorIconsRegular.briefcase,
-                    size: 19),
-                label: Text(inBids ? 'My Bids Me Hai ✓' : 'My Bids Me Jodiye',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14.5)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(Brand.royal),
-                  side: const BorderSide(color: Color(Brand.royal)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          ElevatedButton.icon(
-            onPressed: _openPortal,
-            icon: const Icon(PhosphorIconsRegular.arrowSquareOut, size: 19),
-            label: const Text('Sarkari Portal Par Dekhiye',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(Brand.teal),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
+          _guidanceBox(),
+          const SizedBox(height: 14),
+          const Text(
+            'Poori jaankari, documents aur bid jama karne ke liye sarkari portal par jaiye. Bid hamesha aadhikarik portal par hi bhari jati hai.',
+            style: TextStyle(
+                fontSize: 12, height: 1.5, color: Color(Brand.muted)),
           ),
           if (_refreshing)
             const Padding(
@@ -348,9 +294,89 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
               child: Center(
                   child: Text('Taaza jaankari laayi ja rahi hai…',
                       style:
-                          TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6)))),
+                          TextStyle(fontSize: 12, color: Color(Brand.muted)))),
             ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  /// Neeche sthayi action bar — Save / My Bids / Portal (v2 design).
+  Widget _bottomBar(Tender t) {
+    return Container(
+      color: Colors.white,
+      padding: EdgeInsets.fromLTRB(
+          16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
+      child: Row(
+        children: [
+          AnimatedBuilder(
+            animation: bookmarks,
+            builder: (_, __) => OutlinedButton(
+              onPressed: _toggleSave,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(Brand.royal),
+                side: const BorderSide(color: Color(Brand.royal)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(Brand.buttonRadius)),
+              ),
+              child: Text(bookmarks.contains(t.id) ? 'Saved' : 'Save',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 15)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          AnimatedBuilder(
+            animation: myBids,
+            builder: (_, __) {
+              final inBids = myBids.contains(t.id);
+              return OutlinedButton(
+                onPressed: () async {
+                  if (!await requireLogin(context)) return;
+                  if (inBids) {
+                    await myBids.remove(t.id);
+                    _snack('My Bids se hataya gaya');
+                  } else {
+                    await myBids.add(t);
+                    _snack('My Bids me joda gaya');
+                  }
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(Brand.royal),
+                  side: const BorderSide(color: Color(Brand.royal)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(Brand.buttonRadius)),
+                ),
+                child: Text(inBids ? 'My Bids ✓' : 'My Bids',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 15)),
+              );
+            },
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ElevatedButton(
+              onPressed: _openPortal,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(Brand.royal),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(Brand.buttonRadius)),
+              ),
+              child: const Text('Portal Par Kholo',
+                  style:
+                      TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+            ),
+          ),
         ],
       ),
     );
@@ -373,29 +399,140 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
           'Bid jama karne ki aakhiri tithi ${fmtDate(t.closingAt)} hai (${daysText(t.daysLeft).toLowerCase()}).');
     }
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF9),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFA7F3EA))),
+          color: const Color(Brand.tint),
+          borderRadius: BorderRadius.circular(Brand.cardRadius)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(children: [
-            Icon(PhosphorIconsRegular.sparkle,
-                size: 17, color: Color(Brand.teal)),
-            SizedBox(width: 6),
-            Text('Sankshep Me',
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(Brand.navy))),
-          ]),
+          const Text('Sankshep',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(Brand.navy))),
           const SizedBox(height: 6),
           Text(bits.join(' '),
               style: const TextStyle(
-                  fontSize: 13, height: 1.55, color: Color(0xFF134E4A))),
+                  fontSize: 13,
+                  height: 1.55,
+                  color: Color(Brand.secondary))),
         ],
+      ),
+    );
+  }
+
+  /// AI Se Samjhiye — paid plan par AI is tender ko saral Hindi me samjhata hai.
+  Widget _aiBox() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(Brand.cardRadius),
+          border: Border.all(color: const Color(Brand.border))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(PhosphorIconsRegular.sparkle,
+                size: 20, color: Color(Brand.royal)),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text('AI Se Samjhiye',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Color(Brand.navy))),
+            ),
+            if (_aiLoading)
+              const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Color(Brand.royal)))
+            else
+              OutlinedButton(
+                onPressed: _aiExplain,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(Brand.royal),
+                  side: const BorderSide(color: Color(Brand.royal)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(Brand.buttonRadius)),
+                ),
+                child: Text(
+                    session.isPaid
+                        ? (_aiText == null ? 'Samjhaiye' : 'Dobara')
+                        : 'Paid Plan Me',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+          ]),
+          if (_aiText != null) ...[
+            const SizedBox(height: 10),
+            Text(_aiText!,
+                style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.6,
+                    color: Color(Brand.secondary))),
+          ] else if (!session.isPaid) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'AI is tender ko saral Hindi me samjhata hai — kaam kya hai, kaun bid kar sakta hai, kya dhyaan rahe. Ye suvidha paid plan me hai.',
+              style: TextStyle(
+                  fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Is tender par guidance ka pravesh — Expert Chat.
+  Widget _guidanceBox() {
+    return InkWell(
+      onTap: () async {
+        final nav = Navigator.of(context);
+        if (!await requireLogin(context)) return;
+        nav.push(MaterialPageRoute(builder: (_) => const ChatScreen()));
+      },
+      borderRadius: BorderRadius.circular(Brand.cardRadius),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: const Color(Brand.tint),
+            borderRadius: BorderRadius.circular(Brand.cardRadius)),
+        child: const Row(
+          children: [
+            Icon(PhosphorIconsRegular.headset,
+                size: 24, color: Color(Brand.royal)),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Is Tender Par Guidance Chahiye?',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(Brand.navy))),
+                  SizedBox(height: 2),
+                  Text(
+                    'Eligibility, documents ya filing — expert se baat kijiye.',
+                    style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: Color(Brand.secondary)),
+                  ),
+                ],
+              ),
+            ),
+            Icon(PhosphorIconsRegular.caretRight,
+                size: 18, color: Color(Brand.royal)),
+          ],
+        ),
       ),
     );
   }
@@ -407,20 +544,23 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
       builder: (_, __) {
         if (!session.isLoggedIn) {
           return Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                border: Border.all(color: const Color(Brand.border))),
             child: Row(
               children: [
                 const Icon(PhosphorIconsRegular.target,
                     size: 22, color: Color(Brand.royal)),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
                     'Login karke business profile banaiye — phir har tender par dikhega ki woh aapke liye match hai ya nahi.',
-                    style: TextStyle(fontSize: 12.5, height: 1.45),
+                    style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: Color(Brand.secondary)),
                   ),
                 ),
                 TextButton(
@@ -446,22 +586,22 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
         final matched = checks.where((c) => c.$1 == true).length;
         final known = checks.where((c) => c.$1 != null).length;
         return Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE3E6EF))),
+              borderRadius: BorderRadius.circular(Brand.cardRadius),
+              border: Border.all(color: const Color(Brand.border))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
                 const Icon(PhosphorIconsRegular.target,
                     size: 19, color: Color(Brand.royal)),
-                const SizedBox(width: 7),
-                const Text('Aapke Profile Se Match',
+                const SizedBox(width: 8),
+                const Text('Patrata — Profile Se Match',
                     style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                         color: Color(Brand.navy))),
                 const Spacer(),
                 if (known > 0)
@@ -475,16 +615,16 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                         borderRadius: BorderRadius.circular(999)),
                     child: Text('$matched/$known match',
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: matched == known
-                                ? const Color(0xFF0F766E)
+                                ? const Color(Brand.teal)
                                 : const Color(0xFF92400E))),
                   ),
               ]),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               ...checks.map((c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 5),
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: Row(children: [
                       Icon(
                         c.$1 == true
@@ -496,13 +636,14 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                         color: c.$1 == true
                             ? const Color(Brand.teal)
                             : c.$1 == false
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFF94A3B8),
+                                ? const Color(Brand.danger)
+                                : const Color(Brand.muted),
                       ),
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 8),
                       Expanded(
                           child: Text(c.$2,
-                              style: const TextStyle(fontSize: 12.5))),
+                              style: const TextStyle(
+                                  fontSize: 13, color: Color(Brand.navy)))),
                     ]),
                   )),
               if (u.sectors.isEmpty || u.state.isEmpty)
@@ -512,11 +653,11 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
                       MaterialPageRoute(
                           builder: (_) => const BusinessProfileScreen())),
                   child: const Text('Profile poora kijiye →',
-                      style: TextStyle(fontSize: 12.5)),
+                      style: TextStyle(fontSize: 13)),
                 ),
               const Text(
                 'Note: Ye sirf profile ke hisaab se sanket hai. Asli yogyata tender document me di shartein tay karti hain.',
-                style: TextStyle(fontSize: 11, color: Color(0xFF8A90A6)),
+                style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
               ),
             ],
           ),
@@ -525,26 +666,30 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen> {
     );
   }
 
-  Widget _row(String label, String value, {bool bold = false, bool last = false}) {
+  Widget _row(String label, String value,
+      {bool bold = false, bool last = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: Color(0xFFEDF0F6))),
+            : const Border(
+                bottom: BorderSide(color: Color(Brand.border))),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 138,
+          Expanded(
             child: Text(label,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                style: const TextStyle(
+                    fontSize: 12, color: Color(Brand.muted))),
           ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(value,
+                textAlign: TextAlign.right,
                 style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 13,
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                     color: const Color(Brand.navy))),
           ),

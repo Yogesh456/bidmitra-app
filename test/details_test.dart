@@ -36,10 +36,10 @@ void main() {
         findsOneWidget);
     expect(find.text('30 Nov 2026'), findsOneWidget);
     expect(find.text('₹24,50,000'), findsOneWidget);
-    // Button neeche hai — scroll karke dikhao, phir jaancho
-    await tester.drag(find.byType(ListView), const Offset(0, -700));
-    await tester.pump();
-    expect(find.text('Sarkari Portal Par Dekhiye'), findsOneWidget);
+    // v2 design: Portal button neeche sthayi (sticky) bar me hai — bina scroll ke dikhe
+    expect(find.text('Portal Par Kholo'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('My Bids'), findsOneWidget);
     // Koi build error nahi hona chahiye
     expect(tester.takeException(), isNull);
   });

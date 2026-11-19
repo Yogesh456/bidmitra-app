@@ -78,7 +78,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         child: Text(
                           'Sabse pehle band hone wale tender, tithi ke hisaab se:',
                           style: TextStyle(
-                              fontSize: 12.5, color: Color(0xFF64748B)),
+                              fontSize: 12, color: Color(Brand.muted)),
                         ),
                       ),
                       for (final entry in _byDay.entries) ...[
@@ -96,7 +96,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             const SizedBox(width: 8),
                             Text('${entry.value.length} tender',
                                 style: const TextStyle(
-                                    fontSize: 12, color: Color(0xFF64748B))),
+                                    fontSize: 12, color: Color(Brand.muted))),
                           ]),
                         ),
                         ...entry.value.map((t) => TenderCard(

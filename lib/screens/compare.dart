@@ -25,8 +25,8 @@ class CompareScreen extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                border: Border.all(color: const Color(Brand.border))),
             child: Column(
               children: [
                 _row('Tender', a.title, b.title, bold: true),
@@ -50,7 +50,7 @@ class CompareScreen extends StatelessWidget {
           const SizedBox(height: 12),
           const Text(
             'Salah: pehle band hone wale tender ko pehle taiyaar kijiye, aur EMD ki raashi pehle se taiyaar rakhiye.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
             textAlign: TextAlign.center,
           ),
         ],
@@ -65,7 +65,7 @@ class CompareScreen extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: Color(0xFFEDF0F6))),
+            : const Border(bottom: BorderSide(color: Color(Brand.border))),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,14 +74,14 @@ class CompareScreen extends StatelessWidget {
             width: 86,
             child: Text(label,
                 style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B))),
+                    color: Color(Brand.muted))),
           ),
           Expanded(
             child: Text(va,
                 style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                     color: const Color(Brand.navy))),
           ),
@@ -89,7 +89,7 @@ class CompareScreen extends StatelessWidget {
           Expanded(
             child: Text(vb,
                 style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                     color: const Color(Brand.navy))),
           ),

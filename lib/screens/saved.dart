@@ -69,12 +69,12 @@ class _SavedScreenState extends State<SavedScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(PhosphorIconsRegular.bookmarkSimple,
-                        size: 42, color: Color(0xFF94A3B8)),
+                        size: 42, color: Color(Brand.muted)),
                     SizedBox(height: 12),
                     Text(
                       'Abhi koi tender save nahi hai.\nKisi tender par bookmark dabakar yahan save kijiye.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                      style: TextStyle(color: Color(Brand.secondary), height: 1.5),
                     ),
                   ],
                 ),
@@ -86,7 +86,7 @@ class _SavedScreenState extends State<SavedScreen> {
               if (_compareMode)
                 Container(
                   width: double.infinity,
-                  color: const Color(0xFFEEF2FF),
+                  color: const Color(Brand.tint),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   child: Text(
@@ -94,7 +94,7 @@ class _SavedScreenState extends State<SavedScreen> {
                         ? 'Tulna ke liye 2 tender chuniye (${_picked.length}/2 chune)'
                         : '2 tender chun liye — neeche button dabaiye',
                     style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Color(Brand.royal)),
                   ),

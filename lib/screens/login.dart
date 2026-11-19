@@ -115,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const Text(
               'Login karke apni business profile, alerts aur bids ek jagah rakhiye.',
               style: TextStyle(
-                  fontSize: 13.5, color: Color(0xFF555A6E), height: 1.5)),
+                  fontSize: 13, color: Color(Brand.secondary), height: 1.5)),
           const SizedBox(height: 26),
           const Text('Mobile Number',
               style: TextStyle(
@@ -162,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 6),
             const Text('Code 5 minute ke liye valid hai.',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6))),
+                style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -174,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: Border.all(color: const Color(0xFFFECACA))),
               child: Text(_error!,
                   style:
-                      const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B))),
+                      const TextStyle(fontSize: 12, color: Color(0xFF991B1B))),
             ),
           ],
           const SizedBox(height: 16),
@@ -227,7 +227,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const Text(
             'Aage badhkar aap BidMitra ki shartein aur privacy policy se sehmat hain.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.5, color: Color(0xFF8A90A6)),
+            style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
           ),
           const SizedBox(height: 20),
         ],

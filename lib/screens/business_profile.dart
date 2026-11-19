@@ -115,12 +115,12 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(PhosphorIconsRegular.buildings,
-                    size: 42, color: Color(0xFF94A3B8)),
+                    size: 42, color: Color(Brand.muted)),
                 const SizedBox(height: 12),
                 const Text(
                   'Business profile banane ke liye pehle login kijiye — profile aapke account ke saath surakshit rahegi.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                  style: TextStyle(color: Color(Brand.secondary), height: 1.5),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
@@ -156,8 +156,8 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE3E6EF))),
+                borderRadius: BorderRadius.circular(Brand.cardRadius),
+                border: Border.all(color: const Color(Brand.border))),
             child: Column(
               children: [
                 _field(_name, 'Aapka Naam', PhosphorIconsRegular.user),
@@ -176,20 +176,20 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
           const SizedBox(height: 14),
           const Text('Aapki ruchi ke kshetra (Categories)',
               style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: Color(Brand.navy))),
           const SizedBox(height: 4),
           const Text(
               'Inhi category ke tender eligibility me "match" dikhenge.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: (_meta?.sectors ?? const <SectorItem>[])
                 .map((s) => FilterChip(
-                      label: Text(s.label, style: const TextStyle(fontSize: 12.5)),
+                      label: Text(s.label, style: const TextStyle(fontSize: 12)),
                       selected: _sectors.contains(s.key),
                       onSelected: (v) => setState(() {
                         if (v) {
@@ -238,10 +238,10 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
               const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFD7DCEA))),
+              borderSide: const BorderSide(color: Color(Brand.border))),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFD7DCEA))),
+              borderSide: const BorderSide(color: Color(Brand.border))),
         ),
       ),
     );
@@ -257,19 +257,19 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B))),
+                color: Color(Brand.muted))),
         const SizedBox(height: 5),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
               color: const Color(0xFFF7F8FB),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFD7DCEA))),
+              border: Border.all(color: const Color(Brand.border))),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
               isExpanded: true,
-              style: const TextStyle(fontSize: 13.5, color: Color(Brand.navy)),
+              style: const TextStyle(fontSize: 13, color: Color(Brand.navy)),
               items: [
                 const DropdownMenuItem(value: '', child: Text('Chuniye…')),
                 ...states.map((s) => DropdownMenuItem(value: s, child: Text(s))),
@@ -290,7 +290,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B))),
+                color: Color(Brand.muted))),
         const SizedBox(height: 6),
         Wrap(
           spacing: 7,

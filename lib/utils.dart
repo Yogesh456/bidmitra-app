@@ -1,11 +1,20 @@
 import 'package:intl/intl.dart';
 
-// Brand rang — Penpot design ke hisaab se
+// Brand rang — Penpot v2 Design System (9 token, iske bahar koi rang nahi)
+// Type scale: 20 / 17 / 15 / 13 / 12 — iske bahar koi size nahi
+// Radius: card 12, button 10, chip pill · Spacing: 8/16/24, screen kinara 16
 class Brand {
-  static const navy = 0xFF101E3B;
-  static const royal = 0xFF3264D9;
-  static const teal = 0xFF159E92;
-  static const bg = 0xFFF3F5F9;
+  static const navy = 0xFF101E3B; // heading / header / mukhya text
+  static const royal = 0xFF3264D9; // sirf primary action + active state
+  static const teal = 0xFF159E92; // sirf safalta ke sanket
+  static const bg = 0xFFF3F5F9; // app background
+  static const border = 0xFFE3E6EF; // ekmatra border rang
+  static const secondary = 0xFF555A6E; // dusre darje ka text (contrast 6.83)
+  static const muted = 0xFF64748B; // sabse halka text rang (contrast 4.76)
+  static const tint = 0xFFEFF6FF; // royal ka halka tint — info card
+  static const danger = 0xFFDC2626; // chetaavni / aakhri din
+  static const cardRadius = 12.0;
+  static const buttonRadius = 10.0;
 }
 
 final _inrPlain = NumberFormat('#,##,##0', 'en_IN');
@@ -44,6 +53,13 @@ String fmtDate(DateTime? d) {
     // Locale data kabhi uplabdh na ho to bhi page blank na ho — haath se banao
     return '${l.day} ${_months[l.month - 1]} ${l.year}';
   }
+}
+
+/// Chhoti tarikh (card ke liye): 30 Nov
+String fmtDateShort(DateTime? d) {
+  if (d == null) return '—';
+  final l = d.toLocal();
+  return '${l.day} ${_months[l.month - 1]}';
 }
 
 /// Bharatiya grouping wali poori sankhya (stats ke liye): 15,083 / 1,00,000

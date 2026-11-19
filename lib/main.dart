@@ -85,7 +85,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     letterSpacing: 0.5)),
             SizedBox(height: 6),
             Text('Your Partner from Bid to Win',
-                style: TextStyle(color: Color(0xFFB9C4DC), fontSize: 13.5)),
+                style: TextStyle(color: Color(0xFFB9C4DC), fontSize: 13)),
             SizedBox(height: 4),
             Text('Find. Bid. Win.',
                 style: TextStyle(
@@ -140,11 +140,14 @@ class _MainShellState extends State<MainShell> {
     ];
     return Scaffold(
       body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Color(Brand.border)))),
+        child: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFEEF2FF),
+        indicatorColor: const Color(Brand.tint),
         destinations: const [
           NavigationDestination(
             icon: Icon(PhosphorIconsRegular.house),
@@ -177,6 +180,7 @@ class _MainShellState extends State<MainShell> {
             label: 'Profile',
           ),
         ],
+        ),
       ),
     );
   }

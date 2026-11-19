@@ -75,6 +75,7 @@ Future<TenderPage> fetchTenders({
   int page = 1,
   int limit = 20,
   bool personal = false,
+  int minValue = 0,
 }) async {
   final params = <String, String>{'sort': sort, 'page': '$page', 'limit': '$limit'};
   if (state != null && state.isNotEmpty) params['state'] = state;
@@ -82,6 +83,7 @@ Future<TenderPage> fetchTenders({
   if (sector != null && sector.isNotEmpty) params['sector'] = sector;
   if (q != null && q.trim().isNotEmpty) params['q'] = q.trim();
   if (personal) params['feed'] = 'personal';
+  if (minValue > 0) params['minValue'] = '$minValue';
   final qs = Uri(queryParameters: params).query;
   final body = await _getJson('/tenders?$qs');
   final list = ((body['tenders'] as List?) ?? [])
@@ -136,4 +138,113 @@ Future<void> apiLogout(String token) async {
   } catch (_) {
     // Logout local par hi pakka hai — server jawab na de to bhi aage badho
   }
+}
+
+// ---------- Meri Requests ----------
+class MyRequest {
+  final String id;
+  final String type;
+  final String item;
+  final String note;
+  final DateTime? at;
+  final String status;
+  MyRequest(
+      {required this.id,
+      required this.type,
+      required this.item,
+      required this.note,
+      required this.at,
+      required this.status});
+  factory MyRequest.fromJson(Map<String, dynamic> j) => MyRequest(
+        id: (j['id'] ?? '').toString(),
+        type: (j['type'] ?? '').toString(),
+        item: (j['item'] ?? '').toString(),
+        note: (j['note'] ?? '').toString(),
+        at: DateTime.tryParse((j['at'] ?? '').toString()),
+        status: (j['status'] ?? 'Nayi').toString(),
+      );
+}
+
+Future<List<MyRequest>> fetchMyRequests() async {
+  final body = await _getJson('/requests');
+  return ((body['requests'] as List?) ?? [])
+      .map((e) => MyRequest.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+// ---------- Expert Chat ----------
+class ChatMsg {
+  final String from;
+  final String text;
+  final DateTime? at;
+  ChatMsg({required this.from, required this.text, required this.at});
+  bool get isAdmin => from == 'admin';
+  factory ChatMsg.fromJson(Map<String, dynamic> j) => ChatMsg(
+        from: (j['from'] ?? 'user').toString(),
+        text: (j['text'] ?? '').toString(),
+        at: DateTime.tryParse((j['at'] ?? '').toString()),
+      );
+}
+
+Future<List<ChatMsg>> fetchChat() async {
+  final body = await _getJson('/chat');
+  return ((body['messages'] as List?) ?? [])
+      .map((e) => ChatMsg.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+Future<void> sendChat(String text) async {
+  await _postJson('/chat', {'text': text});
+}
+
+// ---------- Document Vault (server files) ----------
+class VaultFile {
+  final String id;
+  final String name;
+  final int size;
+  final DateTime? at;
+  VaultFile(
+      {required this.id, required this.name, required this.size, required this.at});
+  factory VaultFile.fromJson(Map<String, dynamic> j) => VaultFile(
+        id: (j['id'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        size: (j['size'] as num? ?? 0).toInt(),
+        at: DateTime.tryParse((j['at'] ?? '').toString()),
+      );
+}
+
+Future<List<VaultFile>> fetchVaultFiles() async {
+  final body = await _getJson('/vault');
+  return ((body['files'] as List?) ?? [])
+      .map((e) => VaultFile.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+Future<void> uploadVaultFile(String name, List<int> bytes) async {
+  await _postJson('/vault/upload',
+      {'name': name, 'dataBase64': base64Encode(bytes)});
+}
+
+Future<void> deleteVaultFile(String id) async {
+  final uri = Uri.parse('$kApiBase/vault/$id');
+  final res = await http.delete(uri, headers: {
+    if (apiAuthToken != null) 'Authorization': 'Bearer $apiAuthToken',
+  }).timeout(const Duration(seconds: 30));
+  _decode(res);
+}
+
+Future<String> vaultDownloadLink(String id) async {
+  final body = await _getJson('/vault/link/$id');
+  return (body['url'] ?? '').toString();
+}
+
+// ---------- Market Jaankari ----------
+Future<Map<String, dynamic>> fetchInsights() async {
+  return _getJson('/insights');
+}
+
+// ---------- AI Tender Assistant ----------
+Future<String> aiExplain(String tenderId) async {
+  final body = await _postJson('/ai/explain', {'tenderId': tenderId});
+  return (body['text'] ?? '').toString();
 }

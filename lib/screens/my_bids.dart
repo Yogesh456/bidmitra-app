@@ -37,12 +37,12 @@ class MyBidsScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(PhosphorIconsRegular.briefcase,
-                        size: 42, color: Color(0xFF94A3B8)),
+                        size: 42, color: Color(Brand.muted)),
                     SizedBox(height: 12),
                     Text(
                       'Abhi koi bid track nahi ho rahi.\nKisi tender ke page par "My Bids me Jodiye" dabaiye — phir woh yahan stage ke saath dikhegi.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                      style: TextStyle(color: Color(Brand.secondary), height: 1.5),
                     ),
                   ],
                 ),
@@ -70,11 +70,11 @@ class _BidCard extends StatelessWidget {
   Color get _stageColor {
     switch (entry.stage) {
       case 5:
-        return const Color(0xFF159E92); // Jeet
+        return const Color(Brand.teal); // Jeet
       case 6:
-        return const Color(0xFF94A3B8); // Nahi mila
+        return const Color(Brand.muted); // Nahi mila
       case 0:
-        return const Color(0xFF64748B);
+        return const Color(Brand.muted);
       default:
         return const Color(Brand.royal);
     }
@@ -88,7 +88,7 @@ class _BidCard extends StatelessWidget {
       decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE3E6EF))),
+          border: Border.all(color: const Color(Brand.border))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -115,7 +115,7 @@ class _BidCard extends StatelessWidget {
                       daysText(t.daysLeft),
                     ].join(' • '),
                     style:
-                        const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        const TextStyle(fontSize: 12, color: Color(Brand.muted)),
                   ),
                 ],
               ),
@@ -133,7 +133,7 @@ class _BidCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999)),
                   child: Text(bidStages[entry.stage],
                       style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: _stageColor)),
                 ),
@@ -141,11 +141,11 @@ class _BidCard extends StatelessWidget {
                 TextButton(
                   onPressed: () => _changeStage(context),
                   child: const Text('Stage Badliye',
-                      style: TextStyle(fontSize: 12.5)),
+                      style: TextStyle(fontSize: 12)),
                 ),
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.trash,
-                      size: 18, color: Color(0xFF94A3B8)),
+                      size: 18, color: Color(Brand.muted)),
                   onPressed: () async {
                     await myBids.remove(t.id);
                     if (context.mounted) {
@@ -170,10 +170,10 @@ class _BidCard extends StatelessWidget {
                     margin: EdgeInsets.only(right: i == 6 ? 0 : 3),
                     decoration: BoxDecoration(
                       color: lost
-                          ? const Color(0xFFDC2626)
+                          ? const Color(Brand.danger)
                           : done
                               ? const Color(Brand.teal)
-                              : const Color(0xFFE3E6EF),
+                              : const Color(Brand.border),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
