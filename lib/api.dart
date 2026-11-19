@@ -60,7 +60,10 @@ Future<AppMeta> fetchMeta() async => AppMeta.fromJson(await _getJson('/meta'));
 class TenderPage {
   final int total;
   final List<Tender> tenders;
-  TenderPage(this.total, this.tenders);
+
+  /// Personal feed lagu hua ya nahi (profile ki pasand mili ho tabhi true)
+  final bool personalApplied;
+  TenderPage(this.total, this.tenders, {this.personalApplied = false});
 }
 
 Future<TenderPage> fetchTenders({
@@ -71,18 +74,23 @@ Future<TenderPage> fetchTenders({
   String sort = 'new',
   int page = 1,
   int limit = 20,
+  bool personal = false,
 }) async {
   final params = <String, String>{'sort': sort, 'page': '$page', 'limit': '$limit'};
   if (state != null && state.isNotEmpty) params['state'] = state;
   if (district != null && district.isNotEmpty) params['district'] = district;
   if (sector != null && sector.isNotEmpty) params['sector'] = sector;
   if (q != null && q.trim().isNotEmpty) params['q'] = q.trim();
+  if (personal) params['feed'] = 'personal';
   final qs = Uri(queryParameters: params).query;
   final body = await _getJson('/tenders?$qs');
   final list = ((body['tenders'] as List?) ?? [])
       .map((e) => Tender.fromJson(e as Map<String, dynamic>))
       .toList();
-  return TenderPage((body['total'] as num? ?? list.length).toInt(), list);
+  final personalApplied =
+      (body['personal'] as Map<String, dynamic>?)?['applied'] == true;
+  return TenderPage((body['total'] as num? ?? list.length).toInt(), list,
+      personalApplied: personalApplied);
 }
 
 Future<Tender> fetchTender(String id) async {

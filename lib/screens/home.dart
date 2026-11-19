@@ -6,6 +6,7 @@ import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
 import 'alerts.dart';
+import 'business_profile.dart';
 import 'calendar.dart';
 import 'notifications.dart';
 import 'support.dart';
@@ -27,10 +28,12 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Tender> _latest = [];
   bool _loading = true;
   String? _error;
+  bool _personalApplied = false;
 
   String _tier = '';
 
-  String _tierKey() => '${session.isLoggedIn}|${session.user?.plan ?? ''}';
+  String _tierKey() =>
+      '${session.isLoggedIn}|${session.user?.plan ?? ''}|${session.user?.sectors.join(',') ?? ''}';
 
   @override
   void initState() {
@@ -62,16 +65,20 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = null;
     });
     try {
+      // Login + profile me pasand (category) set ho to Home par sirf wahi tender
+      final wantPersonal =
+          session.isLoggedIn && (session.user?.sectors.isNotEmpty ?? false);
       final results = await Future.wait([
         fetchStats(),
         fetchMeta(),
-        fetchTenders(sort: 'new', limit: 10),
+        fetchTenders(sort: 'new', limit: 10, personal: wantPersonal),
       ]);
       if (!mounted) return;
       setState(() {
         _stats = results[0] as AppStats;
         _meta = results[1] as AppMeta;
         _latest = (results[2] as TenderPage).tenders;
+        _personalApplied = (results[2] as TenderPage).personalApplied;
         _loading = false;
       });
     } catch (e) {
@@ -101,25 +108,43 @@ class _HomeScreenState extends State<HomeScreen> {
             else ...[
               SliverToBoxAdapter(child: _statsRow()),
               SliverToBoxAdapter(child: _services()),
+              if (session.isLoggedIn &&
+                  (session.user?.sectors.isEmpty ?? false))
+                SliverToBoxAdapter(child: _interestPrompt()),
               SliverToBoxAdapter(child: _categories()),
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 14, 16, 2),
-                  child: Text('Naye Tenders',
-                      style: TextStyle(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+                  child: Text(
+                      _personalApplied
+                          ? 'Aapki Pasand Ke Tender'
+                          : 'Naye Tenders',
+                      style: const TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                           color: Color(Brand.navy))),
                 ),
               ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (_, i) => TenderCard(
-                      tender: _latest[i],
-                      onTap: () => widget.onOpenTender(_latest[i])),
-                  childCount: _latest.length,
+              if (_personalApplied && _latest.isEmpty)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: Text(
+                      'Aapki pasand ki category me abhi koi naya tender nahi hai. Explore me saare tender dekh sakte hain.',
+                      style:
+                          TextStyle(color: Color(0xFF555A6E), height: 1.5),
+                    ),
+                  ),
+                )
+              else
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (_, i) => TenderCard(
+                        tender: _latest[i],
+                        onTap: () => widget.onOpenTender(_latest[i])),
+                    childCount: _latest.length,
+                  ),
                 ),
-              ),
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
             ],
           ],
@@ -232,6 +257,41 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ))
             .toList(),
+      ),
+    );
+  }
+
+  /// Pasand set na ho to chunne ka nimantran — iske baad Home personal ho jata hai.
+  Widget _interestPrompt() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: InkWell(
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const BusinessProfileScreen())),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFDE68A))),
+          child: const Row(
+            children: [
+              Icon(PhosphorIconsRegular.slidersHorizontal,
+                  size: 20, color: Color(0xFF92400E)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Apni pasand chuniye — phir yahan sirf aapke kaam ke tender dikhenge.',
+                  style: TextStyle(
+                      fontSize: 12.5, height: 1.45, color: Color(0xFF92400E)),
+                ),
+              ),
+              Icon(PhosphorIconsRegular.caretRight,
+                  size: 16, color: Color(0xFF92400E)),
+            ],
+          ),
+        ),
       ),
     );
   }
