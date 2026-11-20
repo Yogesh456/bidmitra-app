@@ -118,8 +118,8 @@ class IntroChoiceScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: const Color(Brand.tint),
                     borderRadius: BorderRadius.circular(20)),
-                child: Image.asset('assets/agent/hero.png',
-                    fit: BoxFit.contain),
+                child:
+                    Image.asset('assets/agent/hero.png', fit: BoxFit.contain),
               ),
               const SizedBox(height: 20),
               const Text('Namaste! Main hoon BidMitra Agent',
@@ -148,8 +148,8 @@ class IntroChoiceScreen extends StatelessWidget {
                   },
                   icon: const Icon(PhosphorIconsFill.playCircle, size: 20),
                   label: const Text('Introduction Dekhiye',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 15)),
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                   style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(Brand.royal),
                       foregroundColor: Colors.white,
@@ -167,10 +167,8 @@ class IntroChoiceScreen extends StatelessWidget {
                   onPressed: () async {
                     await _markIntroSeen();
                     if (!context.mounted) return;
-                    Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const MainShell()));
+                    Navigator.pushReplacement(context,
+                        MaterialPageRoute(builder: (_) => const MainShell()));
                   },
                   style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(Brand.navy),
@@ -180,8 +178,8 @@ class IntroChoiceScreen extends StatelessWidget {
                           borderRadius:
                               BorderRadius.circular(Brand.buttonRadius))),
                   child: const Text('Seedha App Me Jayiye',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 15)),
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 ),
               ),
             ],
@@ -253,8 +251,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut);
+            duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
       }
     });
   }
@@ -283,7 +280,8 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
         'Namaste! Main hoon aapka BidMitra Agent — sarkari tender ki duniya me aapka saathi, bid se jeet tak.',
         pose: 'assets/agent/hero.png',
         delayMs: 350);
-    await _say('Bas 2 sawal puchunga, phir aapke kaam ki ek khaas baat dikhata hoon.',
+    await _say(
+        'Bas 2 sawal puchunga, phir aapke kaam ki ek khaas baat dikhata hoon.',
         delayMs: 300);
     if (mounted) setState(() => _phase = 'greet');
   }
@@ -299,7 +297,8 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
     _state = name;
     _userSays(name);
     setState(() => _phase = 'wait');
-    await _say('Badhiya! $name note kar liya. Dusra sawal — aap kis kaam ke tender dhoondhte hain?',
+    await _say(
+        'Badhiya! $name note kar liya. Dusra sawal — aap kis kaam ke tender dhoondhte hain?',
         pose: 'assets/agent/smile.png');
     if (mounted) setState(() => _phase = 'sector');
   }
@@ -309,7 +308,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
     _userSays(s.label);
     setState(() => _phase = 'wait');
     await _say('Bahut badhiya chunav! Ek second rukiye, kuch dikhata hoon…',
-        pose: 'assets/agent/laptop.png');
+        pose: 'assets/agent/clipboard.png');
     int? combo, sectorTotal;
     try {
       final results = await Future.wait([
@@ -544,8 +543,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(Brand.buttonRadius))),
         child: Text(label,
-            style:
-                const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
       ),
     );
   }
@@ -574,47 +572,64 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
         );
         break;
       case 'sector':
-        child = SizedBox(
-          height: 168,
-          child: GridView.count(
-            crossAxisCount: 3,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.55,
-            children: _sectors
-                .map((s) => InkWell(
-                      onTap: () => _pickSector(s),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        decoration: BoxDecoration(
-                            color: Colors.white,
-                            border:
-                                Border.all(color: const Color(Brand.border)),
-                            borderRadius: BorderRadius.circular(12)),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(_sectorIcon(s.key),
-                                size: 20, color: const Color(Brand.royal)),
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              child: Text(s.label,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(Brand.navy))),
+        child = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 176,
+              child: GridView.count(
+                crossAxisCount: 3,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 1.78,
+                children: _sectors
+                    .map((s) => InkWell(
+                          onTap: () => _pickSector(s),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                border: Border.all(
+                                    color: const Color(Brand.border)),
+                                borderRadius: BorderRadius.circular(12)),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(_sectorIcon(s.key),
+                                    size: 20, color: const Color(Brand.royal)),
+                                const SizedBox(height: 4),
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  child: Text(s.label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(Brand.navy))),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ))
-                .toList(),
-          ),
+                          ),
+                        ))
+                    .toList(),
+              ),
+            ),
+            const SizedBox(height: 7),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(PhosphorIconsRegular.caretDown,
+                    size: 14, color: Color(Brand.muted)),
+                SizedBox(width: 4),
+                Text('Aur categories ke liye neeche scroll kijiye',
+                    style:
+                        TextStyle(fontSize: 11.5, color: Color(Brand.muted))),
+              ],
+            ),
+          ],
         );
         break;
       case 'reveal':
@@ -644,8 +659,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
               onPressed: () => _finish(join: false),
               child: const Text('Pehle tender dikhaiye',
                   style: TextStyle(
-                      color: Color(Brand.royal),
-                      fontWeight: FontWeight.w600)),
+                      color: Color(Brand.royal), fontWeight: FontWeight.w600)),
             ),
           ],
         );
@@ -671,8 +685,8 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
           const SizedBox(width: 9),
           Expanded(
               child: Text(text,
-                  style: const TextStyle(
-                      fontSize: 13, color: Color(Brand.navy)))),
+                  style:
+                      const TextStyle(fontSize: 13, color: Color(Brand.navy)))),
         ],
       ),
     );
@@ -705,8 +719,8 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
       child: Row(
         children: [
           Expanded(
-              child: _countBox(
-                  combo, '${_state ?? 'Aapke rajya'} me\n${_sector?.label ?? ''}')),
+              child: _countBox(combo,
+                  '${_state ?? 'Aapke rajya'} me\n${_sector?.label ?? ''}')),
           Container(width: 1, height: 56, color: Colors.white24),
           Expanded(
               child: _countBox(

@@ -80,8 +80,7 @@ class _SplashScreenState extends State<SplashScreen>
     _agentIn = CurvedAnimation(
         parent: _ac,
         curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack));
-    _agentSlide = Tween<Offset>(
-            begin: const Offset(0, 0.55), end: Offset.zero)
+    _agentSlide = Tween<Offset>(begin: const Offset(0, 0.55), end: Offset.zero)
         .animate(CurvedAnimation(
             parent: _ac,
             curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic)));
@@ -148,99 +147,106 @@ class _SplashScreenState extends State<SplashScreen>
         builder: (_, __) {
           final glowScale = 1.0 + 0.25 * _glow.value;
           return Stack(
-            alignment: Alignment.center,
             children: [
-              // Halki chamak — do gole, animation ke saath bade hote hue
-              Transform.scale(
-                scale: glowScale,
-                child: Container(
-                  width: 300,
-                  height: 300,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(Brand.royal)
-                          .withValues(alpha: 0.20 + 0.10 * _glow.value)),
+              // Halki chamak — do gole, hamesha bilkul beech me
+              Center(
+                child: Transform.scale(
+                  scale: glowScale,
+                  child: Container(
+                    width: 300,
+                    height: 300,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(Brand.royal)
+                            .withValues(alpha: 0.20 + 0.10 * _glow.value)),
+                  ),
                 ),
               ),
-              Transform.scale(
-                scale: 0.7 + 0.3 * _glow.value,
-                child: Container(
-                  width: 215,
-                  height: 215,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(Brand.teal)
-                          .withValues(alpha: 0.14 + 0.08 * _glow.value)),
+              Center(
+                child: Transform.scale(
+                  scale: 0.7 + 0.3 * _glow.value,
+                  child: Container(
+                    width: 215,
+                    height: 215,
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(Brand.teal)
+                            .withValues(alpha: 0.14 + 0.08 * _glow.value)),
+                  ),
                 ),
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SlideTransition(
-                    position: _agentSlide,
-                    child: FadeTransition(
-                      opacity: _agentIn,
-                      child: Container(
-                        width: 168,
-                        height: 168,
-                        decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: const Color(Brand.teal), width: 3),
-                            boxShadow: const [
-                              BoxShadow(
-                                  color: Colors.black38,
-                                  blurRadius: 24,
-                                  offset: Offset(0, 10))
-                            ]),
-                        child: ClipOval(
-                          child: Image.asset('assets/agent/hero.png',
-                              fit: BoxFit.cover,
-                              alignment: Alignment.topCenter),
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SlideTransition(
+                      position: _agentSlide,
+                      child: FadeTransition(
+                        opacity: _agentIn,
+                        child: Container(
+                          width: 168,
+                          height: 168,
+                          decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: const Color(Brand.teal), width: 3),
+                              boxShadow: const [
+                                BoxShadow(
+                                    color: Colors.black38,
+                                    blurRadius: 24,
+                                    offset: Offset(0, 10))
+                              ]),
+                          child: ClipOval(
+                            child: Padding(
+                              padding: const EdgeInsets.all(7),
+                              child: Image.asset('assets/agent/hero.png',
+                                  fit: BoxFit.contain),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  FadeTransition(
-                    opacity: _nameIn,
-                    child: const Text('BidMitra',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 36,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5)),
-                  ),
-                  const SizedBox(height: 6),
-                  FadeTransition(
-                    opacity: _tagIn,
-                    child: const Text('Your Partner from Bid to Win',
-                        style:
-                            TextStyle(color: Color(0xFFB9C4DC), fontSize: 13)),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _chip('Find.', 0),
-                      const SizedBox(width: 8),
-                      _chip('Bid.', 1),
-                      const SizedBox(width: 8),
-                      _chip('Win.', 2),
-                    ],
-                  ),
-                  const SizedBox(height: 34),
-                  SizedBox(
-                    width: 120,
-                    child: LinearProgressIndicator(
-                      value: _ac.value,
-                      minHeight: 3,
-                      backgroundColor: Colors.white12,
-                      color: const Color(Brand.teal),
+                    const SizedBox(height: 20),
+                    FadeTransition(
+                      opacity: _nameIn,
+                      child: const Text('BidMitra',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5)),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    FadeTransition(
+                      opacity: _tagIn,
+                      child: const Text('Your Partner from Bid to Win',
+                          style: TextStyle(
+                              color: Color(0xFFB9C4DC), fontSize: 13)),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _chip('Find.', 0),
+                        const SizedBox(width: 8),
+                        _chip('Bid.', 1),
+                        const SizedBox(width: 8),
+                        _chip('Win.', 2),
+                      ],
+                    ),
+                    const SizedBox(height: 34),
+                    SizedBox(
+                      width: 120,
+                      child: LinearProgressIndicator(
+                        value: _ac.value,
+                        minHeight: 3,
+                        backgroundColor: Colors.white12,
+                        color: const Color(Brand.teal),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           );
@@ -331,8 +337,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: 104,
                           height: 104,
                           decoration: const BoxDecoration(
-                              color: Color(Brand.tint),
-                              shape: BoxShape.circle),
+                              color: Color(Brand.tint), shape: BoxShape.circle),
                           child: Icon(p.$1,
                               size: 50, color: const Color(Brand.royal)),
                         ),
@@ -460,42 +465,42 @@ class _MainShellState extends State<MainShell> {
         decoration: const BoxDecoration(
             border: Border(top: BorderSide(color: Color(Brand.border)))),
         child: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(Brand.tint),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(PhosphorIconsRegular.house),
-            selectedIcon: Icon(PhosphorIconsFill.house,
-                color: Color(Brand.royal)),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(PhosphorIconsRegular.compass),
-            selectedIcon: Icon(PhosphorIconsFill.compass,
-                color: Color(Brand.royal)),
-            label: 'Explore',
-          ),
-          NavigationDestination(
-            icon: Icon(PhosphorIconsRegular.bookmarkSimple),
-            selectedIcon: Icon(PhosphorIconsFill.bookmarkSimple,
-                color: Color(Brand.royal)),
-            label: 'Saved',
-          ),
-          NavigationDestination(
-            icon: Icon(PhosphorIconsRegular.briefcase),
-            selectedIcon: Icon(PhosphorIconsFill.briefcase,
-                color: Color(Brand.royal)),
-            label: 'My Bids',
-          ),
-          NavigationDestination(
-            icon: Icon(PhosphorIconsRegular.userCircle),
-            selectedIcon: Icon(PhosphorIconsFill.userCircle,
-                color: Color(Brand.royal)),
-            label: 'Profile',
-          ),
-        ],
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          backgroundColor: Colors.white,
+          indicatorColor: const Color(Brand.tint),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(PhosphorIconsRegular.house),
+              selectedIcon:
+                  Icon(PhosphorIconsFill.house, color: Color(Brand.royal)),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(PhosphorIconsRegular.compass),
+              selectedIcon:
+                  Icon(PhosphorIconsFill.compass, color: Color(Brand.royal)),
+              label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: Icon(PhosphorIconsRegular.bookmarkSimple),
+              selectedIcon: Icon(PhosphorIconsFill.bookmarkSimple,
+                  color: Color(Brand.royal)),
+              label: 'Saved',
+            ),
+            NavigationDestination(
+              icon: Icon(PhosphorIconsRegular.briefcase),
+              selectedIcon:
+                  Icon(PhosphorIconsFill.briefcase, color: Color(Brand.royal)),
+              label: 'My Bids',
+            ),
+            NavigationDestination(
+              icon: Icon(PhosphorIconsRegular.userCircle),
+              selectedIcon:
+                  Icon(PhosphorIconsFill.userCircle, color: Color(Brand.royal)),
+              label: 'Profile',
+            ),
+          ],
         ),
       ),
     );
