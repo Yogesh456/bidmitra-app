@@ -113,13 +113,20 @@ class IntroChoiceScreen extends StatelessWidget {
             children: [
               const Spacer(),
               Container(
-                height: 210,
-                width: double.infinity,
+                width: 198,
+                height: 198,
                 decoration: BoxDecoration(
                     color: const Color(Brand.tint),
-                    borderRadius: BorderRadius.circular(20)),
-                child:
-                    Image.asset('assets/agent/hero.png', fit: BoxFit.contain),
+                    shape: BoxShape.circle,
+                    border:
+                        Border.all(color: const Color(Brand.teal), width: 3)),
+                child: ClipOval(
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Image.asset('assets/agent/mascot.png',
+                        fit: BoxFit.contain),
+                  ),
+                ),
               ),
               const SizedBox(height: 20),
               const Text('Namaste! Main hoon BidMitra Agent',
@@ -208,7 +215,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
   final List<_Bubble> _bubbles = [];
   final ScrollController _scroll = ScrollController();
   bool _typing = false;
-  String _pose = 'assets/agent/hero.png';
+  String _pose = 'assets/agent/mascot.png';
   // phase: greet, state, sector, reveal, cta, wait
   String _phase = 'wait';
   AppMeta? _meta;
@@ -278,7 +285,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
   Future<void> _start() async {
     await _say(
         'Namaste! Main hoon aapka BidMitra Agent — sarkari tender ki duniya me aapka saathi, bid se jeet tak.',
-        pose: 'assets/agent/hero.png',
+        pose: 'assets/agent/mascot.png',
         delayMs: 350);
     await _say(
         'Bas 2 sawal puchunga, phir aapke kaam ki ek khaas baat dikhata hoon.',
@@ -289,7 +296,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
   Future<void> _askState() async {
     setState(() => _phase = 'wait');
     await _say('Pehla sawal — aap kis rajya se tender bharte hain?',
-        pose: 'assets/agent/thinking.png');
+        pose: 'assets/agent/mascot.png');
     if (mounted) setState(() => _phase = 'state');
   }
 
@@ -299,7 +306,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
     setState(() => _phase = 'wait');
     await _say(
         'Badhiya! $name note kar liya. Dusra sawal — aap kis kaam ke tender dhoondhte hain?',
-        pose: 'assets/agent/smile.png');
+        pose: 'assets/agent/mascot.png');
     if (mounted) setState(() => _phase = 'sector');
   }
 
@@ -308,7 +315,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
     _userSays(s.label);
     setState(() => _phase = 'wait');
     await _say('Bahut badhiya chunav! Ek second rukiye, kuch dikhata hoon…',
-        pose: 'assets/agent/clipboard.png');
+        pose: 'assets/agent/mascot.png');
     int? combo, sectorTotal;
     try {
       final results = await Future.wait([
@@ -333,7 +340,7 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
     setState(() => _phase = 'wait');
     await _say(
         'Isiliye hai BidMitra — roz aapki category ke naye tender seedha aapke phone par, band hone se pehle chetaavni, aur bid bharne me expert madad. Agli baar ek bhi tender nahi chhootega!',
-        pose: 'assets/agent/excited.png');
+        pose: 'assets/agent/mascot.png');
     if (mounted) setState(() => _phase = 'cta');
   }
 
@@ -470,10 +477,29 @@ class _AgentIntroScreenState extends State<AgentIntroScreen> {
           color: const Color(Brand.tint),
           borderRadius: BorderRadius.circular(Brand.cardRadius)),
       child: Center(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          child: Image.asset(_pose,
-              key: ValueKey(_pose), height: 140, fit: BoxFit.contain),
+        child: Container(
+          width: 128,
+          height: 128,
+          decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(Brand.teal), width: 2.5),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x1A101E3B),
+                    blurRadius: 10,
+                    offset: Offset(0, 4))
+              ]),
+          child: ClipOval(
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                child: Image.asset(_pose,
+                    key: ValueKey(_pose), fit: BoxFit.contain),
+              ),
+            ),
+          ),
         ),
       ),
     );

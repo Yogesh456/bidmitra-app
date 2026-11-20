@@ -200,7 +200,7 @@ class _SplashScreenState extends State<SplashScreen>
                           child: ClipOval(
                             child: Padding(
                               padding: const EdgeInsets.all(7),
-                              child: Image.asset('assets/agent/hero.png',
+                              child: Image.asset('assets/agent/mascot.png',
                                   fit: BoxFit.contain),
                             ),
                           ),
