@@ -1,7 +1,7 @@
 name: bidmitra
 description: BidMitra — Tender ki khabar, sabse pehle. Poore India ke live sarkari tender ek hi app me.
 publish_to: 'none'
-version: 1.5.0+12
+version: 1.6.0+13
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -15,6 +15,7 @@ dependencies:
   intl: ^0.19.0
   phosphor_flutter: ^2.1.0
   file_picker: ^10.2.0
+  audioplayers: ^6.4.0
 
 dev_dependencies:
   flutter_test:
@@ -24,6 +25,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/agent/
+    - assets/audio/
 
 flutter_launcher_icons:
   android: true

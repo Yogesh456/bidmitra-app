@@ -9,6 +9,7 @@ import 'custom_alerts.dart';
 import 'recent.dart';
 import 'session.dart';
 import 'bids.dart';
+import 'screens/agent_intro.dart';
 import 'screens/home.dart';
 import 'screens/explore.dart';
 import 'screens/saved.dart';
@@ -67,18 +68,22 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     Future.delayed(const Duration(milliseconds: 1700), () async {
       if (!mounted) return;
-      // Pehli baar khulne par 3-screen parichay, phir seedha app
+      // Pehli baar: BidMitra Agent wala interactive parichay (TRIAL);
+      // woh dekha ho to purana 3-screen parichay, phir seedha app.
+      bool agentSeen = false;
       bool seen = false;
       try {
         final p = await SharedPreferences.getInstance();
+        agentSeen = p.getBool('bm_agent_intro_v1') ?? false;
         seen = p.getBool('bm_onboarded_v1') ?? false;
       } catch (_) {}
       if (!mounted) return;
       Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-              builder: (_) =>
-                  seen ? const MainShell() : const OnboardingScreen()));
+              builder: (_) => !agentSeen
+                  ? const AgentIntroScreen()
+                  : (seen ? const MainShell() : const OnboardingScreen())));
     });
   }
 
@@ -275,7 +280,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final int initialTab;
+  final String? exploreSector;
+  const MainShell({super.key, this.initialTab = 0, this.exploreSector});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -285,6 +292,13 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0;
   String? _exploreSector;
   int _exploreSeed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = widget.initialTab;
+    _exploreSector = widget.exploreSector;
+  }
 
   void _openTender(Tender t) {
     Navigator.push(context,
