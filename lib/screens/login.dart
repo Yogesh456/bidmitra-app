@@ -4,9 +4,12 @@ import '../api.dart';
 import '../session.dart';
 import '../utils.dart';
 
-/// Asal OTP login — SMS FinPayUltra se jaata hai (Findit wala pakka raasta).
+/// Asal OTP login/signup — SMS FinPayUltra se jaata hai (Findit wala pakka raasta).
+/// Naye number par OTP verify hote hi account khud ban jata hai; signup mode
+/// me naam/firm bhi saath me save ho jati hai.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool signup;
+  const LoginScreen({super.key, this.signup = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -15,20 +18,35 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
+  final _firmCtrl = TextEditingController();
+  late bool _signup;
   bool _otpSent = false;
   bool _busy = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _signup = widget.signup;
+  }
+
+  @override
   void dispose() {
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
+    _nameCtrl.dispose();
+    _firmCtrl.dispose();
     super.dispose();
   }
 
   String get _number => _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
 
   Future<void> _send() async {
+    if (_signup && _nameCtrl.text.trim().length < 3) {
+      setState(() => _error = 'Apna naam daliye (account isi naam se banega).');
+      return;
+    }
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(_number)) {
       setState(() => _error = 'Sahi 10-digit mobile number daliye (6-9 se shuru).');
       return;
@@ -74,9 +92,29 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final r = await verifyOtp(_number, code);
       await session.setLogin(r.token, r.user);
+      // Signup: naam/firm khaali ho to save kar do (purani profile na badle)
+      if (_signup) {
+        final fields = <String, dynamic>{};
+        if (r.user.name.isEmpty && _nameCtrl.text.trim().isNotEmpty) {
+          fields['name'] = _nameCtrl.text.trim();
+        }
+        if (r.user.firmName.isEmpty && _firmCtrl.text.trim().isNotEmpty) {
+          fields['firmName'] = _firmCtrl.text.trim();
+        }
+        if (fields.isNotEmpty) {
+          try {
+            final u = await saveProfile(r.token, fields);
+            await session.setUser(u);
+          } catch (_) {
+            // Naam save na ho to bhi login poora hai — profile se baad me bhar sakte hain
+          }
+        }
+      }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Login ho gaya! Swagat hai BidMitra me.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_signup
+              ? 'Account ban gaya! Swagat hai BidMitra me.'
+              : 'Login ho gaya! Swagat hai BidMitra me.')));
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -91,6 +129,31 @@ class _LoginScreenState extends State<LoginScreen> {
         _error = 'Internet se sampark nahi ho paya. Dobara koshish kijiye.';
       });
     }
+  }
+
+  Widget _modeTab(String label, bool signupMode) {
+    final active = _signup == signupMode;
+    return GestureDetector(
+      onTap: _otpSent || _busy
+          ? null
+          : () => setState(() {
+                _signup = signupMode;
+                _error = null;
+              }),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? const Color(Brand.royal) : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Text(label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: active ? Colors.white : const Color(Brand.secondary))),
+      ),
+    );
   }
 
   @override
@@ -112,11 +175,67 @@ class _LoginScreenState extends State<LoginScreen> {
                   fontWeight: FontWeight.w800,
                   color: Color(Brand.navy))),
           const SizedBox(height: 4),
-          const Text(
-              'Login karke apni business profile, alerts aur bids ek jagah rakhiye.',
-              style: TextStyle(
+          Text(
+              _signup
+                  ? 'Naya account banaiye — naam aur mobile number daliye, OTP SMS se aayega aur account khud ban jayega.'
+                  : 'Login karke apni business profile, alerts aur bids ek jagah rakhiye.',
+              style: const TextStyle(
                   fontSize: 13, color: Color(Brand.secondary), height: 1.5)),
-          const SizedBox(height: 26),
+          const SizedBox(height: 18),
+          // Login / Sign Up badalne ka toggle
+          Container(
+            decoration: BoxDecoration(
+                color: const Color(Brand.bg),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(Brand.border))),
+            child: Row(
+              children: [
+                Expanded(child: _modeTab('Login', false)),
+                Expanded(child: _modeTab('Sign Up', true)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          if (_signup) ...[
+            const Text('Aapka Naam',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(Brand.navy))),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _nameCtrl,
+              enabled: !_otpSent,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                prefixIcon:
+                    const Icon(PhosphorIconsRegular.user, size: 19),
+                hintText: 'Apna poora naam',
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text('Firm / Business Ka Naam (chahein to)',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(Brand.navy))),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _firmCtrl,
+              enabled: !_otpSent,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                prefixIcon:
+                    const Icon(PhosphorIconsRegular.buildings, size: 19),
+                hintText: 'Firm ka naam (baad me bhi bhar sakte hain)',
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           const Text('Mobile Number',
               style: TextStyle(
                   fontSize: 13,
@@ -190,7 +309,9 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Text(
                 _busy
                     ? 'Rukiye…'
-                    : (_otpSent ? 'Login Kijiye' : 'OTP Bhejiye'),
+                    : (_otpSent
+                        ? (_signup ? 'Account Banaiye' : 'Login Kijiye')
+                        : 'OTP Bhejiye'),
                 style:
                     const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           ),

@@ -32,6 +32,8 @@ class ProfileScreen extends StatelessWidget {
         builder: (_, __) {
           final u = session.user;
           final loggedIn = session.isLoggedIn;
+          // Bina login ke Profile me koi option nahi — pehle login/signup
+          if (!loggedIn) return _gateView(context);
           return ListView(
             padding: EdgeInsets.zero,
             children: [
@@ -153,7 +155,7 @@ class ProfileScreen extends StatelessWidget {
                         showAboutDialog(
                           context: context,
                           applicationName: 'BidMitra',
-                          applicationVersion: '1.4.0',
+                          applicationVersion: '1.4.1',
                           applicationLegalese:
                               'BidMitra — Your Partner from Bid to Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                         );
@@ -179,7 +181,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 10),
                     Text(
-                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.4.0',
+                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.4.1',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           fontSize: 12, height: 1.5, color: Color(Brand.muted)),
@@ -194,16 +196,116 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  /// Bina login ke Profile tab — koi menu nahi, sirf login/signup ka raasta.
+  Widget _gateView(BuildContext context) {
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        Container(
+          color: const Color(Brand.navy),
+          padding: EdgeInsets.fromLTRB(
+              16, MediaQuery.of(context).padding.top + 22, 16, 24),
+          child: const Column(
+            children: [
+              CircleAvatar(
+                radius: 27,
+                backgroundColor: Colors.white,
+                child: Icon(PhosphorIconsRegular.user,
+                    size: 26, color: Color(Brand.navy)),
+              ),
+              SizedBox(height: 10),
+              Text('Profile',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700)),
+              SizedBox(height: 3),
+              Text('Profile ke saare option login ke baad hi dikhte hain.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFB9C4DC), fontSize: 12)),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(Brand.cardRadius),
+                    border: Border.all(color: const Color(Brand.border))),
+                child: const Row(
+                  children: [
+                    Icon(PhosphorIconsRegular.lockKey,
+                        size: 22, color: Color(Brand.royal)),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                          'Business Profile, My Bids, Alerts, Document Vault aur Expert Support — ye sab login ke baad hi khulta hai.',
+                          style: TextStyle(
+                              fontSize: 13,
+                              height: 1.45,
+                              color: Color(Brand.secondary))),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen())),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(Brand.royal),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: const Text('Login Kijiye',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const LoginScreen(signup: true))),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(Brand.royal),
+                  side: const BorderSide(color: Color(Brand.royal)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: const Text('Naya Account Banaiye (Sign Up)',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'App version 1.4.1',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _header(BuildContext context, bool loggedIn, AppUser? u) {
-    final name = loggedIn ? u!.displayName : 'Guest User';
+    final name = u!.displayName;
     final initial = name.isNotEmpty ? name.trim()[0].toUpperCase() : 'G';
-    final planLabel = !loggedIn
+    final planLabel = u.plan == 'free'
         ? 'Free Plan'
-        : (u!.plan == 'free'
-            ? 'Free Plan'
-            : u.plan == 'pro'
-                ? 'Pro Plan'
-                : 'Business Plan');
+        : u.plan == 'pro'
+            ? 'Pro Plan'
+            : 'Business Plan';
     return Container(
       color: const Color(Brand.navy),
       padding: EdgeInsets.fromLTRB(
@@ -239,24 +341,13 @@ class ProfileScreen extends StatelessWidget {
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 1),
                 Text(
-                  loggedIn
-                      ? '+91 ${u!.number}'
-                      : 'Login karke profile banaiye',
+                  '+91 ${u.number}',
                   style: const TextStyle(
                       color: Color(0xFFB9C4DC), fontSize: 12),
                 ),
               ],
             ),
           ),
-          if (!loggedIn)
-            OutlinedButton(
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen())),
-              style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFF4A5B85))),
-              child: const Text('Login'),
-            ),
         ],
       ),
     );
