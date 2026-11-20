@@ -18,8 +18,7 @@ class ApiException implements Exception {
 }
 
 Map<String, dynamic> _decode(http.Response res) {
-  final body =
-      jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+  final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
   if (res.statusCode != 200 || body['ok'] != true) {
     throw ApiException(
         (body['error'] ?? 'Server jawab nahi de raha (${res.statusCode})')
@@ -80,7 +79,11 @@ Future<TenderPage> fetchTenders({
   int minValue = 0,
   int maxValue = 0,
 }) async {
-  final params = <String, String>{'sort': sort, 'page': '$page', 'limit': '$limit'};
+  final params = <String, String>{
+    'sort': sort,
+    'page': '$page',
+    'limit': '$limit'
+  };
   if (state != null && state.isNotEmpty) params['state'] = state;
   if (district != null && district.isNotEmpty) params['district'] = district;
   if (sector != null && sector.isNotEmpty) params['sector'] = sector;
@@ -115,11 +118,37 @@ Future<void> sendOtp(String number) async {
 /// Sahi code par {token, user} lautata hai.
 Future<({String token, AppUser user})> verifyOtp(
     String number, String code) async {
-  final body = await _postJson('/auth/verify', {'number': number, 'code': code});
+  final body =
+      await _postJson('/auth/verify', {'number': number, 'code': code});
   return (
     token: body['token'].toString(),
     user: AppUser.fromJson(body['user'] as Map<String, dynamic>)
   );
+}
+
+/// Mobile number + password se login (password pehle OTP login ke baad
+/// banana anivarya hai — niyam: 8+ akshar, 1 bada akshar, 1 number).
+Future<({String token, AppUser user})> loginWithPassword(
+    String number, String password) async {
+  final body = await _postJson(
+      '/auth/login-password', {'number': number, 'password': password});
+  return (
+    token: body['token'].toString(),
+    user: AppUser.fromJson(body['user'] as Map<String, dynamic>)
+  );
+}
+
+/// Password banana ya badalna. Badlav ke samay purana password bhi chahiye.
+Future<AppUser> setAppPassword(String token, String password,
+    {String? oldPassword}) async {
+  final body = await _postJson(
+      '/auth/set-password',
+      {
+        'password': password,
+        if (oldPassword != null) 'oldPassword': oldPassword,
+      },
+      token: token);
+  return AppUser.fromJson(body['user'] as Map<String, dynamic>);
 }
 
 Future<AppUser> fetchMe(String token) async {
@@ -210,7 +239,10 @@ class VaultFile {
   final int size;
   final DateTime? at;
   VaultFile(
-      {required this.id, required this.name, required this.size, required this.at});
+      {required this.id,
+      required this.name,
+      required this.size,
+      required this.at});
   factory VaultFile.fromJson(Map<String, dynamic> j) => VaultFile(
         id: (j['id'] ?? '').toString(),
         name: (j['name'] ?? '').toString(),
@@ -227,8 +259,8 @@ Future<List<VaultFile>> fetchVaultFiles() async {
 }
 
 Future<void> uploadVaultFile(String name, List<int> bytes) async {
-  await _postJson('/vault/upload',
-      {'name': name, 'dataBase64': base64Encode(bytes)});
+  await _postJson(
+      '/vault/upload', {'name': name, 'dataBase64': base64Encode(bytes)});
 }
 
 Future<void> deleteVaultFile(String id) async {

@@ -49,11 +49,10 @@ class ProfileScreen extends StatelessWidget {
                         Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) =>
-                                    const BusinessProfileScreen()));
+                                builder: (_) => const BusinessProfileScreen()));
                       }),
-                      _item(context, PhosphorIconsRegular.briefcase,
-                          'My Bids', () async {
+                      _item(context, PhosphorIconsRegular.briefcase, 'My Bids',
+                          () async {
                         if (!await requireLogin(context)) return;
                         if (!context.mounted) return;
                         Navigator.push(
@@ -72,8 +71,8 @@ class ProfileScreen extends StatelessWidget {
                                 builder: (_) =>
                                     SavedScreen(onOpenTender: onOpenTender)));
                       }),
-                      _item(context, PhosphorIconsRegular.tray,
-                          'Meri Requests', () async {
+                      _item(context, PhosphorIconsRegular.tray, 'Meri Requests',
+                          () async {
                         if (!await requireLogin(context)) return;
                         if (!context.mounted) return;
                         Navigator.push(
@@ -151,20 +150,35 @@ class ProfileScreen extends StatelessWidget {
                             MaterialPageRoute(
                                 builder: (_) => const ChatScreen()));
                       }),
+                      _item(
+                          context, PhosphorIconsRegular.lockKey, 'App Password',
+                          () async {
+                        if (!await requireLogin(context)) return;
+                        if (!context.mounted) return;
+                        final t = session.token;
+                        if (t == null) return;
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => PasswordSetScreen(
+                                    token: t,
+                                    changeMode:
+                                        session.user?.hasPassword ?? false)));
+                      }),
                       _item(context, PhosphorIconsRegular.playCircle,
                           'BidMitra Agent — Introduction', () {
                         Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const AgentIntroScreen(
-                                    fromProfile: true)));
+                                builder: (_) =>
+                                    const AgentIntroScreen(fromProfile: true)));
                       }),
                       _item(context, PhosphorIconsRegular.info,
                           'BidMitra Ke Baare Me', () {
                         showAboutDialog(
                           context: context,
                           applicationName: 'BidMitra',
-                          applicationVersion: '1.7.0',
+                          applicationVersion: '1.8.0',
                           applicationLegalese:
                               'BidMitra — Your Partner from Bid to Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                         );
@@ -190,7 +204,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 10),
                     Text(
-                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.4.1',
+                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.8.0',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           fontSize: 12, height: 1.5, color: Color(Brand.muted)),
@@ -296,7 +310,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               const Text(
-                'App version 1.4.1',
+                'App version 1.8.0',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
               ),
@@ -351,8 +365,8 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 1),
                 Text(
                   '+91 ${u.number}',
-                  style: const TextStyle(
-                      color: Color(0xFFB9C4DC), fontSize: 12),
+                  style:
+                      const TextStyle(color: Color(0xFFB9C4DC), fontSize: 12),
                 ),
               ],
             ),
@@ -372,15 +386,14 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _item(BuildContext context, IconData icon, String title,
-      VoidCallback onTap,
+  Widget _item(
+      BuildContext context, IconData icon, String title, VoidCallback onTap,
       {bool last = false}) {
     return Container(
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(
-                bottom: BorderSide(color: Color(Brand.border))),
+            : const Border(bottom: BorderSide(color: Color(Brand.border))),
       ),
       child: ListTile(
         leading: Icon(icon, color: const Color(Brand.royal), size: 22),

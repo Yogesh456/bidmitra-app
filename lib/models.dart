@@ -179,6 +179,7 @@ class AppUser {
   final List<String> sectors;
   final String turnoverBand;
   final String plan;
+  final bool hasPassword;
 
   const AppUser({
     required this.number,
@@ -191,6 +192,7 @@ class AppUser {
     this.sectors = const [],
     this.turnoverBand = '',
     this.plan = 'free',
+    this.hasPassword = false,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
@@ -206,6 +208,7 @@ class AppUser {
             .toList(),
         turnoverBand: (j['turnoverBand'] ?? '').toString(),
         plan: (j['plan'] ?? 'free').toString(),
+        hasPassword: j['hasPassword'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -219,6 +222,7 @@ class AppUser {
         'sectors': sectors,
         'turnoverBand': turnoverBand,
         'plan': plan,
+        'hasPassword': hasPassword,
       };
 
   String get displayName => firmName.isNotEmpty
