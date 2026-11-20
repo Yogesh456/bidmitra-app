@@ -62,14 +62,41 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ac;
+  late final Animation<double> _agentIn;
+  late final Animation<Offset> _agentSlide;
+  late final Animation<double> _nameIn;
+  late final Animation<double> _tagIn;
+  late final Animation<double> _chipsIn;
+  late final Animation<double> _glow;
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 1700), () async {
+    _ac = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 2400));
+    _agentIn = CurvedAnimation(
+        parent: _ac,
+        curve: const Interval(0.0, 0.45, curve: Curves.easeOutBack));
+    _agentSlide = Tween<Offset>(
+            begin: const Offset(0, 0.55), end: Offset.zero)
+        .animate(CurvedAnimation(
+            parent: _ac,
+            curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic)));
+    _nameIn = CurvedAnimation(
+        parent: _ac, curve: const Interval(0.30, 0.60, curve: Curves.easeOut));
+    _tagIn = CurvedAnimation(
+        parent: _ac, curve: const Interval(0.50, 0.75, curve: Curves.easeOut));
+    _chipsIn = CurvedAnimation(
+        parent: _ac, curve: const Interval(0.65, 1.0, curve: Curves.easeOut));
+    _glow = CurvedAnimation(parent: _ac, curve: Curves.easeInOut);
+    _ac.forward();
+    Future.delayed(const Duration(milliseconds: 2500), () async {
       if (!mounted) return;
-      // Pehli baar: BidMitra Agent wala interactive parichay (TRIAL);
-      // woh dekha ho to purana 3-screen parichay, phir seedha app.
+      // Pehli baar: splash ke baad vikalp — Introduction ya seedha app;
+      // vikalp ho chuka ho to purana parichay/MainShell.
       bool agentSeen = false;
       bool seen = false;
       try {
@@ -82,40 +109,142 @@ class _SplashScreenState extends State<SplashScreen> {
           context,
           MaterialPageRoute(
               builder: (_) => !agentSeen
-                  ? const AgentIntroScreen()
+                  ? const IntroChoiceScreen()
                   : (seen ? const MainShell() : const OnboardingScreen())));
     });
   }
 
   @override
+  void dispose() {
+    _ac.dispose();
+    super.dispose();
+  }
+
+  Widget _chip(String label, double delay) {
+    return FadeTransition(
+      opacity: _chipsIn,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.10),
+            border: Border.all(color: Colors.white24),
+            borderRadius: BorderRadius.circular(999)),
+        child: Text(label,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4)),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(Brand.navy),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(PhosphorIconsFill.handshake, size: 64, color: Colors.white),
-            SizedBox(height: 16),
-            Text('BidMitra',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5)),
-            SizedBox(height: 6),
-            Text('Your Partner from Bid to Win',
-                style: TextStyle(color: Color(0xFFB9C4DC), fontSize: 13)),
-            SizedBox(height: 4),
-            Text('Find. Bid. Win.',
-                style: TextStyle(
-                    color: Color(Brand.teal),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700)),
-            SizedBox(height: 30),
-            CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-          ],
-        ),
+    return Scaffold(
+      backgroundColor: const Color(Brand.navy),
+      body: AnimatedBuilder(
+        animation: _ac,
+        builder: (_, __) {
+          final glowScale = 1.0 + 0.25 * _glow.value;
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              // Halki chamak — do gole, animation ke saath bade hote hue
+              Transform.scale(
+                scale: glowScale,
+                child: Container(
+                  width: 300,
+                  height: 300,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(Brand.royal)
+                          .withValues(alpha: 0.20 + 0.10 * _glow.value)),
+                ),
+              ),
+              Transform.scale(
+                scale: 0.7 + 0.3 * _glow.value,
+                child: Container(
+                  width: 215,
+                  height: 215,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(Brand.teal)
+                          .withValues(alpha: 0.14 + 0.08 * _glow.value)),
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SlideTransition(
+                    position: _agentSlide,
+                    child: FadeTransition(
+                      opacity: _agentIn,
+                      child: Container(
+                        width: 168,
+                        height: 168,
+                        decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: const Color(Brand.teal), width: 3),
+                            boxShadow: const [
+                              BoxShadow(
+                                  color: Colors.black38,
+                                  blurRadius: 24,
+                                  offset: Offset(0, 10))
+                            ]),
+                        child: ClipOval(
+                          child: Image.asset('assets/agent/hero.png',
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FadeTransition(
+                    opacity: _nameIn,
+                    child: const Text('BidMitra',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 36,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5)),
+                  ),
+                  const SizedBox(height: 6),
+                  FadeTransition(
+                    opacity: _tagIn,
+                    child: const Text('Your Partner from Bid to Win',
+                        style:
+                            TextStyle(color: Color(0xFFB9C4DC), fontSize: 13)),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _chip('Find.', 0),
+                      const SizedBox(width: 8),
+                      _chip('Bid.', 1),
+                      const SizedBox(width: 8),
+                      _chip('Win.', 2),
+                    ],
+                  ),
+                  const SizedBox(height: 34),
+                  SizedBox(
+                    width: 120,
+                    child: LinearProgressIndicator(
+                      value: _ac.value,
+                      minHeight: 3,
+                      backgroundColor: Colors.white12,
+                      color: const Color(Brand.teal),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

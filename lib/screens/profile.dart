@@ -6,6 +6,7 @@ import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
+import 'agent_intro.dart';
 import 'alerts.dart';
 import 'business_profile.dart';
 import 'calendar.dart';
@@ -150,12 +151,20 @@ class ProfileScreen extends StatelessWidget {
                             MaterialPageRoute(
                                 builder: (_) => const ChatScreen()));
                       }),
+                      _item(context, PhosphorIconsRegular.playCircle,
+                          'BidMitra Agent — Introduction', () {
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const AgentIntroScreen(
+                                    fromProfile: true)));
+                      }),
                       _item(context, PhosphorIconsRegular.info,
                           'BidMitra Ke Baare Me', () {
                         showAboutDialog(
                           context: context,
                           applicationName: 'BidMitra',
-                          applicationVersion: '1.4.1',
+                          applicationVersion: '1.7.0',
                           applicationLegalese:
                               'BidMitra — Your Partner from Bid to Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                         );
