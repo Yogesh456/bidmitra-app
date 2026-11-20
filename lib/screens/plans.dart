@@ -90,6 +90,8 @@ class PlansScreen extends StatelessWidget {
           const SizedBox(height: 14),
           ..._plans.map((p) => _planCard(context, p)),
           const SizedBox(height: 10),
+          _compareTable(),
+          const SizedBox(height: 16),
           _filingSupport(context),
         ],
       ),
@@ -179,6 +181,97 @@ class PlansScreen extends StatelessWidget {
           'Sawaal hai? Home screen se Expert Chat me expert se seedha baat kijiye.',
           style: TextStyle(
               fontSize: 12, height: 1.5, color: Color(Brand.muted)),
+        ),
+      ],
+    );
+  }
+
+  /// Free vs Paid — saaf antar (user ko bina ghumaye samajh aaye ki
+  /// paid me asal me kya khulta hai).
+  Widget _compareTable() {
+    const rows = <(String, bool, bool)>[
+      ('Tender khojna aur naam dekhna', true, true),
+      ('Tender save karna', true, true),
+      ('Poori details — value, EMD, tithiyan', false, true),
+      ('Portal link aur tender documents', false, true),
+      ('AI Tender Assistant (saral Hindi me)', false, true),
+      ('Expert Chat aur guidance', true, true),
+      ('Bid Workspace aur Document Vault', true, true),
+    ];
+    Widget mark(bool v) => Icon(
+        v ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.minusCircle,
+        size: 19,
+        color: v ? const Color(Brand.teal) : const Color(Brand.muted));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Free vs Paid — Saaf Antar',
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: Color(Brand.navy))),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(Brand.cardRadius),
+              border: Border.all(color: const Color(Brand.border))),
+          child: Column(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: const BoxDecoration(
+                    color: Color(Brand.tint),
+                    borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(Brand.cardRadius))),
+                child: const Row(
+                  children: [
+                    Expanded(
+                        child: Text('Suvidha',
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(Brand.navy)))),
+                    SizedBox(
+                        width: 52,
+                        child: Text('Free',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(Brand.navy)))),
+                    SizedBox(
+                        width: 52,
+                        child: Text('Paid',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(Brand.royal)))),
+                  ],
+                ),
+              ),
+              ...rows.map((r) => Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: const BoxDecoration(
+                        border: Border(
+                            top: BorderSide(color: Color(Brand.border)))),
+                    child: Row(
+                      children: [
+                        Expanded(
+                            child: Text(r.$1,
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(Brand.navy)))),
+                        SizedBox(width: 52, child: Center(child: mark(r.$2))),
+                        SizedBox(width: 52, child: Center(child: mark(r.$3))),
+                      ],
+                    ),
+                  )),
+            ],
+          ),
         ),
       ],
     );

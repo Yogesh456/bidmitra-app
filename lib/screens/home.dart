@@ -134,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ErrorView(message: _error!, onRetry: _load))
             else ...[
               SliverToBoxAdapter(child: _statsBoxes()),
+              SliverToBoxAdapter(child: _trustStrip()),
               SliverToBoxAdapter(child: _guidanceCard()),
               if (session.isLoggedIn &&
                   (session.user?.sectors.isEmpty ?? false))
@@ -308,6 +309,36 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// Bharosa patti — live sankhya ke saath (stats API se, haath se likhi nahi).
+  Widget _trustStrip() {
+    final s = _stats;
+    if (s == null) return const SizedBox.shrink();
+    String fmt(int v) => v
+        .toString()
+        .replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(PhosphorIconsFill.sealCheck,
+              size: 16, color: Color(Brand.teal)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '${fmt(s.totalLive)}+ Live Tender • ${s.statesCovered} Rajya • 55 Portal — roz taaza',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(Brand.secondary)),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -210,13 +210,31 @@ class _TenderDetailsScreenState extends State<TenderDetailsScreen>
                     const SizedBox(height: 8),
                     Text(
                       guest
-                          ? 'Is tender ki poori jaankari — value, EMD, band hone ki tithi, vibhaag aur portal link — dekhne ke liye pehle login kijiye. Paid plan lene par saari details khul jayengi.'
-                          : 'Aapke Free plan me sirf tender ka naam dikhta hai. Poori jaankari — value, EMD, tithiyan aur portal link — ke liye koi paid plan lijiye.',
+                          ? 'Is tender ki poori jaankari dekhne ke liye pehle login kijiye. Paid plan lene par neeche di gayi saari details khul jayengi.'
+                          : 'Aapke Free plan me sirf tender ka naam dikhta hai. Paid plan me neeche di gayi saari details khul jati hain.',
                       style: const TextStyle(
                           fontSize: 13,
                           height: 1.55,
                           color: Color(Brand.secondary)),
                     ),
+                    const SizedBox(height: 10),
+                    ...const [
+                      'Tender value aur EMD rakam',
+                      'Band hone ki tithi aur samay',
+                      'Vibhaag, sthan aur portal link',
+                      'Tender documents',
+                    ].map((x) => Padding(
+                          padding: const EdgeInsets.only(bottom: 5),
+                          child: Row(children: [
+                            const Icon(PhosphorIconsFill.checkCircle,
+                                size: 16, color: Color(Brand.teal)),
+                            const SizedBox(width: 8),
+                            Text(x,
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(Brand.navy))),
+                          ]),
+                        )),
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
