@@ -63,7 +63,11 @@ class TenderPage {
 
   /// Personal feed lagu hua ya nahi (profile ki category mili ho tabhi true)
   final bool personalApplied;
-  TenderPage(this.total, this.tenders, {this.personalApplied = false});
+
+  /// Location pasand (rajya/jila/city) lagu hui ya nahi
+  final bool locApplied;
+  TenderPage(this.total, this.tenders,
+      {this.personalApplied = false, this.locApplied = false});
 }
 
 Future<TenderPage> fetchTenders({
@@ -99,10 +103,10 @@ Future<TenderPage> fetchTenders({
   final list = ((body['tenders'] as List?) ?? [])
       .map((e) => Tender.fromJson(e as Map<String, dynamic>))
       .toList();
-  final personalApplied =
-      (body['personal'] as Map<String, dynamic>?)?['applied'] == true;
+  final personalInfo = body['personal'] as Map<String, dynamic>?;
   return TenderPage((body['total'] as num? ?? list.length).toInt(), list,
-      personalApplied: personalApplied);
+      personalApplied: personalInfo?['applied'] == true,
+      locApplied: personalInfo?['locApplied'] == true);
 }
 
 Future<Tender> fetchTender(String id) async {
@@ -160,6 +164,23 @@ Future<AppUser> fetchMe(String token) async {
 Future<AppUser> saveProfile(String token, Map<String, dynamic> fields) async {
   final body = await _postJson('/me/profile', fields, token: token);
   return AppUser.fromJson(body['user'] as Map<String, dynamic>);
+}
+
+/// Location pasand (rajya/jila/city) + category save — sirf yahi do cheezein badalti hain
+Future<AppUser> saveLocPrefs(
+    String token, LocPrefs prefs, List<String> sectors) async {
+  final body = await _postJson(
+      '/me/loc-prefs', {'locPrefs': prefs.toJson(), 'sectors': sectors},
+      token: token);
+  return AppUser.fromJson(body['user'] as Map<String, dynamic>);
+}
+
+/// Server se aaya hua aadha path (jaise cropUrl) pura URL banao —
+/// path me /api/app pehle se ho to base dobara nahi jodna (v1.11.1 ki photo-wali galti)
+String mediaUrl(String path) {
+  if (path.startsWith('http')) return path;
+  if (path.startsWith('/api/app/')) return 'https://app.bidmitra.in$path';
+  return '$kApiBase$path';
 }
 
 Future<void> postAppRequest(String? token,

@@ -45,7 +45,7 @@ class _SecretVersionTextState extends State<SecretVersionText> {
       behavior: HitTestBehavior.opaque,
       child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 24, vertical: 6),
-        child: Text('App version 1.11.0',
+        child: Text('App version 1.12.0',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
       ),
@@ -1752,7 +1752,7 @@ class _AdminEpaperScreenState extends State<AdminEpaperScreen> {
       ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Image.network(
-          '$kApiBase${c['cropUrl'] ?? ''}',
+          mediaUrl('${c['cropUrl'] ?? ''}'),
           headers: {if (adminToken != null) 'X-Admin-Token': adminToken!},
           fit: BoxFit.fitWidth,
           errorBuilder: (_, __, ___) => const Padding(
@@ -1991,7 +1991,7 @@ class _AdminEpaperEditScreenState extends State<AdminEpaperEditScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: Image.network(
-              '$kApiBase${widget.candidate['cropUrl'] ?? ''}',
+              mediaUrl('${widget.candidate['cropUrl'] ?? ''}'),
               headers: {
                 if (adminToken != null) 'X-Admin-Token': adminToken!
               },

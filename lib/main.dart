@@ -12,6 +12,7 @@ import 'session.dart';
 import 'bids.dart';
 import 'screens/agent_intro.dart';
 import 'screens/home.dart';
+import 'screens/loc_prefs.dart';
 import 'screens/explore.dart';
 import 'screens/saved.dart';
 import 'screens/my_bids.dart';
@@ -431,6 +432,7 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0;
   String? _exploreSector;
   int _exploreSeed = 0;
+  bool _prefsAsked = false;
 
   @override
   void initState() {
@@ -442,6 +444,30 @@ class _MainShellState extends State<MainShell> {
       Push.openNotificationsOnStart = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Push.openNotifications();
+      });
+    }
+    // Login ke baad location pasand na set ho to ek baar pasand-wala flow kholo
+    session.addListener(_maybeAskPrefs);
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _maybeAskPrefs());
+  }
+
+  @override
+  void dispose() {
+    session.removeListener(_maybeAskPrefs);
+    super.dispose();
+  }
+
+  void _maybeAskPrefs() {
+    if (_prefsAsked || !mounted) return;
+    if (session.isLoggedIn && session.user?.locPrefs == null) {
+      _prefsAsked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => const LocPrefsScreen(firstRun: true)));
       });
     }
   }

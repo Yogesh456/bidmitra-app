@@ -12,6 +12,7 @@ import 'business_profile.dart';
 import 'calendar.dart';
 import 'categories.dart';
 import 'chat.dart';
+import 'loc_prefs.dart';
 import 'notifications.dart';
 import 'support.dart';
 import 'vault.dart';
@@ -35,11 +36,32 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   String? _error;
   bool _personalApplied = false;
+  bool _locApplied = false;
+
+  // Pagination — ek baar me 10 tender, scroll par aage ke
+  final ScrollController _scroll = ScrollController();
+  int _page = 1;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+  static const int _pageSize = 10;
 
   String _tier = '';
 
-  String _tierKey() =>
-      '${session.isLoggedIn}|${session.user?.plan ?? ''}|${session.user?.sectors.join(',') ?? ''}';
+  String _tierKey() {
+    final lp = session.user?.locPrefs;
+    final loc = lp == null
+        ? 'none'
+        : '${lp.allIndia}|${lp.states.join(',')}|${lp.districts.join(',')}|${lp.cities.join(',')}';
+    return '${session.isLoggedIn}|${session.user?.plan ?? ''}|${session.user?.sectors.join(',') ?? ''}|$loc';
+  }
+
+  bool _wantPersonal() {
+    if (!session.isLoggedIn) return false;
+    final u = session.user;
+    if (u == null) return false;
+    return u.sectors.isNotEmpty ||
+        (u.locPrefs != null && !u.locPrefs!.allIndia);
+  }
 
   @override
   void initState() {
@@ -47,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _tier = _tierKey();
     session.addListener(_onSessionChange);
     recentTenders.addListener(_onRecentChange);
+    _scroll.addListener(_onScroll);
     _load();
   }
 
@@ -54,7 +77,38 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     session.removeListener(_onSessionChange);
     recentTenders.removeListener(_onRecentChange);
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 500) {
+      _loadMore();
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await fetchTenders(
+          sort: 'new',
+          limit: _pageSize,
+          page: _page + 1,
+          personal: _wantPersonal());
+      if (!mounted) return;
+      final seen = _latest.map((t) => t.id).toSet();
+      setState(() {
+        _latest.addAll(page.tenders.where((t) => !seen.contains(t.id)));
+        _page++;
+        _hasMore = _latest.length < page.total;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
+    }
   }
 
   void _onRecentChange() {
@@ -77,13 +131,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = null;
     });
     try {
-      // Login + profile me category set ho to Home par sirf wahi tender
-      final wantPersonal =
-          session.isLoggedIn && (session.user?.sectors.isNotEmpty ?? false);
+      // Login + pasand (category ya location) set ho to Home par sirf wahi tender
+      final wantPersonal = _wantPersonal();
       final results = await Future.wait([
         fetchStats(),
         fetchMeta(),
-        fetchTenders(sort: 'new', limit: 10, personal: wantPersonal),
+        fetchTenders(
+            sort: 'new', limit: _pageSize, page: 1, personal: wantPersonal),
       ]);
       if (!mounted) return;
       final page = results[2] as TenderPage;
@@ -92,7 +146,11 @@ class _HomeScreenState extends State<HomeScreen> {
         _meta = results[1] as AppMeta;
         _latest = page.tenders;
         _personalApplied = page.personalApplied;
-        _personalTotal = page.personalApplied ? page.total : null;
+        _locApplied = page.locApplied;
+        _personalTotal =
+            (page.personalApplied || page.locApplied) ? page.total : null;
+        _page = 1;
+        _hasMore = _latest.length < page.total;
         _loading = false;
       });
       // Sabse bade tender — alag se, iske fail hone par Home nahi rukta
@@ -126,10 +184,16 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _load,
         color: const Color(Brand.royal),
         child: CustomScrollView(
+          controller: _scroll,
           slivers: [
             SliverToBoxAdapter(child: _header()),
             if (_loading)
-              const SliverFillRemaining(child: LoadingView())
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (_, __) => const SkeletonTenderCard(),
+                  childCount: 4,
+                ),
+              )
             else if (_error != null)
               SliverFillRemaining(
                   child: ErrorView(message: _error!, onRetry: _load))
@@ -144,22 +208,67 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-                  child: Text(
-                      _personalApplied
-                          ? 'Recommended — Aapke Liye'
-                          : 'Naye Tenders',
-                      style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Color(Brand.navy))),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                                (_personalApplied || _locApplied)
+                                    ? 'Recommended — Aapke Liye'
+                                    : 'Naye Tenders',
+                                style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(Brand.navy))),
+                          ),
+                          if (_personalTotal != null)
+                            Text('$_personalTotal tender',
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(Brand.muted))),
+                        ],
+                      ),
+                      if (session.isLoggedIn &&
+                          session.user?.locPrefs != null)
+                        Row(
+                          children: [
+                            const Icon(PhosphorIconsRegular.mapPin,
+                                size: 13, color: Color(Brand.muted)),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(session.user!.locPrefs!.summary,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(Brand.muted))),
+                            ),
+                            GestureDetector(
+                              onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          const LocPrefsScreen())),
+                              child: const Text('Badliye',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(Brand.royal))),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              if (_personalApplied && _latest.isEmpty)
+              if ((_personalApplied || _locApplied) && _latest.isEmpty)
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
                     child: Text(
-                      'Aapki category me abhi koi naya tender nahi hai. Explore me saare tender dekh sakte hain.',
+                      'Aapki pasand me abhi koi naya tender nahi hai. Explore me saare tender dekh sakte hain.',
                       style:
                           TextStyle(color: Color(Brand.secondary), height: 1.5),
                     ),
@@ -172,6 +281,35 @@ class _HomeScreenState extends State<HomeScreen> {
                         tender: _latest[i],
                         onTap: () => widget.onOpenTender(_latest[i])),
                     childCount: _latest.length,
+                  ),
+                ),
+              if (_loadingMore)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                        child: CircularProgressIndicator(
+                            color: Color(Brand.royal))),
+                  ),
+                )
+              else if (_hasMore && _latest.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: OutlinedButton(
+                      onPressed: _loadMore,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(Brand.buttonRadius)),
+                      ),
+                      child: const Text('Aur Tender Dekhiye',
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(Brand.royal))),
+                    ),
                   ),
                 ),
               if (recentTenders.all.isNotEmpty)

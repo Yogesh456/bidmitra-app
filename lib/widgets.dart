@@ -234,6 +234,75 @@ class TenderCard extends StatelessWidget {
 }
 
 /// Loading / error / khaali haalat ke aam roop
+/// Tender card ki jagah dikhne wala skeleton — data load hote samay
+/// halki si chamak (pulse) ke saath khaali card ka aakaar dikhata hai.
+class SkeletonTenderCard extends StatefulWidget {
+  const SkeletonTenderCard({super.key});
+  @override
+  State<SkeletonTenderCard> createState() => _SkeletonTenderCardState();
+}
+
+class _SkeletonTenderCardState extends State<SkeletonTenderCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ac;
+  @override
+  void initState() {
+    super.initState();
+    _ac = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 900))
+      ..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ac.dispose();
+    super.dispose();
+  }
+
+  Widget _bar(double w, double h) => Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+            color: const Color(0xFFDDE3EC),
+            borderRadius: BorderRadius.circular(4)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.55, end: 1).animate(_ac),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(Brand.cardRadius),
+            border: Border.all(color: const Color(Brand.border))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              _bar(64, 12),
+              const SizedBox(width: 8),
+              _bar(44, 12),
+            ]),
+            const SizedBox(height: 12),
+            _bar(double.infinity, 14),
+            const SizedBox(height: 8),
+            _bar(220, 14),
+            const SizedBox(height: 12),
+            Row(children: [
+              _bar(90, 12),
+              const SizedBox(width: 12),
+              _bar(70, 12),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
   @override

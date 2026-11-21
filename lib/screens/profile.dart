@@ -12,6 +12,7 @@ import 'alerts.dart';
 import 'business_profile.dart';
 import 'calendar.dart';
 import 'chat.dart';
+import 'loc_prefs.dart';
 import 'login.dart';
 import 'market.dart';
 import 'my_bids.dart';
@@ -51,6 +52,15 @@ class ProfileScreen extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                                 builder: (_) => const BusinessProfileScreen()));
+                      }),
+                      _item(context, PhosphorIconsRegular.mapPin,
+                          'Tender Kshetra — Rajya, Jila, City', () async {
+                        if (!await requireLogin(context)) return;
+                        if (!context.mounted) return;
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const LocPrefsScreen()));
                       }),
                       _item(context, PhosphorIconsRegular.briefcase, 'My Bids',
                           () async {
