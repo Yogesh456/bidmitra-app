@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../api.dart';
 import '../models.dart';
+import '../push.dart';
 import '../recent.dart';
 import '../session.dart';
 import '../utils.dart';
@@ -225,16 +226,43 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: () async {
-                  final nav = Navigator.of(context);
-                  if (!await requireLogin(context)) return;
-                  nav.push(MaterialPageRoute(
-                      builder: (_) => NotificationsScreen(
-                          onOpenTender: widget.onOpenTender)));
-                },
-                icon: const Icon(PhosphorIconsRegular.bell,
-                    color: Colors.white, size: 23),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    onPressed: () async {
+                      final nav = Navigator.of(context);
+                      if (!await requireLogin(context)) return;
+                      await nav.push(MaterialPageRoute(
+                          builder: (_) => NotificationsScreen(
+                              onOpenTender: widget.onOpenTender)));
+                      Push.refreshUnread();
+                    },
+                    icon: const Icon(PhosphorIconsRegular.bell,
+                        color: Colors.white, size: 23),
+                  ),
+                  Positioned(
+                    right: 1,
+                    top: 1,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: Push.unread,
+                      builder: (_, n, __) => n <= 0
+                          ? const SizedBox.shrink()
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                  color: const Color(Brand.danger),
+                                  borderRadius: BorderRadius.circular(9)),
+                              child: Text(n > 99 ? '99+' : '$n',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800)),
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

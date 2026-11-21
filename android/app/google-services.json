@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "566714781456",
+    "project_id": "bidmitra-903eb",
+    "storage_bucket": "bidmitra-903eb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566714781456:android:30667d9b23b5db32f61f95",
+        "android_client_info": {
+          "package_name": "in.bidmitra.bidmitra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCF71wuekgEDlEjYQJF5CGAauMx58IrQg0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

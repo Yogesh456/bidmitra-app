@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
+import 'push.dart';
 import 'utils.dart';
 import 'bookmarks.dart';
 import 'custom_alerts.dart';
@@ -32,6 +33,8 @@ Future<void> main() async {
   session.load();
   myBids.load();
   runApp(const BidMitraApp());
+  // Push notification vyavastha (FCM) — peeche se set hoti hai, app nahi rukta
+  Push.init();
 }
 
 class BidMitraApp extends StatelessWidget {
@@ -41,6 +44,7 @@ class BidMitraApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'BidMitra',
+      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -188,7 +192,7 @@ class _SplashScreenState extends State<SplashScreen>
                           height: 168,
                           decoration: BoxDecoration(
                               color: Colors.white,
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(34),
                               border: Border.all(
                                   color: const Color(Brand.teal), width: 3),
                               boxShadow: const [
@@ -197,10 +201,11 @@ class _SplashScreenState extends State<SplashScreen>
                                     blurRadius: 24,
                                     offset: Offset(0, 10))
                               ]),
-                          child: ClipOval(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(31),
                             child: Padding(
-                              padding: const EdgeInsets.all(7),
-                              child: Image.asset('assets/agent/mascot.png',
+                              padding: const EdgeInsets.all(19),
+                              child: Image.asset('assets/icon/icon-mark.png',
                                   fit: BoxFit.contain),
                             ),
                           ),
@@ -432,6 +437,13 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     _tab = widget.initialTab;
     _exploreSector = widget.exploreSector;
+    // Band app push notification ke tap se khula ho to seedha Notifications
+    if (Push.openNotificationsOnStart) {
+      Push.openNotificationsOnStart = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Push.openNotifications();
+      });
+    }
   }
 
   void _openTender(Tender t) {

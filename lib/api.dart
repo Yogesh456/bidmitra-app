@@ -286,3 +286,50 @@ Future<String> aiExplain(String tenderId) async {
   final body = await _postJson('/ai/explain', {'tenderId': tenderId});
   return (body['text'] ?? '').toString();
 }
+
+// ---------- Notifications (server) ----------
+class AppNotification {
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final String? tenderId;
+  final DateTime? at;
+  final bool read;
+  AppNotification(
+      {required this.id,
+      required this.type,
+      required this.title,
+      required this.body,
+      required this.tenderId,
+      required this.at,
+      required this.read});
+  factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
+        id: (j['id'] ?? '').toString(),
+        type: (j['type'] ?? 'system').toString(),
+        title: (j['title'] ?? '').toString(),
+        body: (j['body'] ?? '').toString(),
+        tenderId: (j['tenderId'] ?? '').toString().isEmpty
+            ? null
+            : (j['tenderId']).toString(),
+        at: DateTime.tryParse((j['at'] ?? '').toString()),
+        read: j['read'] == true,
+      );
+}
+
+Future<({List<AppNotification> items, int unread})> fetchNotifications() async {
+  final body = await _getJson('/notifications');
+  final items = ((body['notifications'] as List?) ?? [])
+      .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
+      .toList();
+  return (items: items, unread: (body['unread'] as num? ?? 0).toInt());
+}
+
+Future<void> markNotificationsRead({String? id}) async {
+  await _postJson('/notifications/read', {if (id != null) 'id': id});
+}
+
+/// FCM token server par darj karo — push suchnaein isi token par aati hain.
+Future<void> registerFcmToken(String token) async {
+  await _postJson('/fcm/token', {'token': token});
+}

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../api.dart';
 import '../models.dart';
+import '../push.dart';
+import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
 
-/// Notifications — server se taaza jaankari: sabse naye tender aur
-/// jo jald band hone wale hain. (Push notification Firebase ke saath aayega.)
+/// Notifications — server se aane wali asli suchnaein: aapke sector ke naye
+/// tender, request ke update, expert ke jawab aur plan ki jaankari.
+/// Push (FCM) se phone par bhi yahi suchnaein aati hain.
 class NotificationsScreen extends StatefulWidget {
   final void Function(Tender) onOpenTender;
   const NotificationsScreen({super.key, required this.onOpenTender});
@@ -16,8 +20,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  List<Tender> _fresh = [];
-  List<Tender> _closing = [];
+  List<AppNotification> _items = [];
   bool _loading = true;
   String? _error;
 
@@ -28,31 +31,72 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load() async {
+    if (!session.isLoggedIn) {
+      setState(() {
+        _loading = false;
+        _items = [];
+      });
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final r = await Future.wait([
-        fetchTenders(sort: 'new', limit: 12),
-        fetchTenders(sort: 'closing', limit: 30),
-      ]);
+      final r = await fetchNotifications();
       if (!mounted) return;
       setState(() {
-        _fresh = r[0].tenders;
-        _closing = r[1]
-            .tenders
-            .where((t) => t.daysLeft != null && t.daysLeft! <= 3)
-            .take(10)
-            .toList();
+        _items = r.items;
         _loading = false;
       });
+      Push.unread.value = 0;
+      // Screen khul gaya = sab padha hua (rang is baar ke snapshot me rahega)
+      markNotificationsRead().catchError((_) {});
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Jaankari nahi mil payi. Internet jaanch karke dobara koshish kijiye.';
+        _error =
+            'Suchnaein nahi mil payin. Internet jaanch karke dobara koshish kijiye.';
         _loading = false;
       });
+    }
+  }
+
+  IconData _icon(String type) {
+    switch (type) {
+      case 'tender':
+        return PhosphorIconsRegular.bellRinging;
+      case 'request':
+        return PhosphorIconsRegular.clipboardText;
+      case 'chat':
+        return PhosphorIconsRegular.chatCircleText;
+      default:
+        return PhosphorIconsRegular.star;
+    }
+  }
+
+  String _time(DateTime? d) {
+    if (d == null) return '';
+    final l = d.toLocal();
+    String t;
+    try {
+      t = DateFormat('hh:mm a', 'en_IN').format(l);
+    } catch (_) {
+      t = '${l.hour}:${l.minute.toString().padLeft(2, '0')}';
+    }
+    return '${fmtDate(l)} · $t';
+  }
+
+  Future<void> _open(AppNotification n) async {
+    if (n.tenderId == null) return;
+    try {
+      final t = await fetchTender(n.tenderId!);
+      if (!mounted) return;
+      widget.onOpenTender(t);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Ye tender ab LIVE nahi hai (band ho gaya hoga).')));
     }
   }
 
@@ -71,48 +115,123 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ? const LoadingView()
           : _error != null
               ? ErrorView(message: _error!, onRetry: _load)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  color: const Color(Brand.royal),
-                  child: ListView(
-                    children: [
-                      _sectionTitle(
-                          PhosphorIconsRegular.bellRinging, 'Sabse Naye Tender'),
-                      ..._fresh.map((t) => TenderCard(
-                          tender: t, onTap: () => widget.onOpenTender(t))),
-                      if (_closing.isNotEmpty) ...[
-                        _sectionTitle(PhosphorIconsRegular.clockCountdown,
-                            '3 Din Me Band Hone Wale'),
-                        ..._closing.map((t) => TenderCard(
-                            tender: t, onTap: () => widget.onOpenTender(t))),
-                      ],
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(
-                          'Push notification jald aa raha hai — tab tak naye tender yahan aur Home par milte rahenge.',
-                          style: TextStyle(
-                              fontSize: 12, color: Color(Brand.muted)),
-                          textAlign: TextAlign.center,
+              : !session.isLoggedIn
+                  ? _emptyView(
+                      'Suchnaein dekhne ke liye pehle Login kijiye — aapke sector ke naye tender, request update aur expert jawab yahi milenge.')
+                  : _items.isEmpty
+                      ? _emptyView(
+                          'Abhi koi suchna nahi hai. Profile me apni categories chuniye — unke naye tender aate hi yahan aur phone par suchna milegi.')
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          color: const Color(Brand.royal),
+                          child: ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                            itemCount: _items.length + 1,
+                            itemBuilder: (_, i) {
+                              if (i == _items.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    'Push suchnaein chalu hain — naye tender aate hi phone par bhi turant milegi.',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(Brand.muted)),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                );
+                              }
+                              return _tile(_items[i]);
+                            },
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
     );
   }
 
-  Widget _sectionTitle(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Row(children: [
-        Icon(icon, size: 19, color: const Color(Brand.royal)),
-        const SizedBox(width: 8),
-        Text(text,
-            style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: Color(Brand.navy))),
-      ]),
+  Widget _emptyView(String msg) {
+    return ListView(
+      children: [
+        const SizedBox(height: 70),
+        const Icon(PhosphorIconsRegular.bell,
+            size: 52, color: Color(Brand.muted)),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 34),
+          child: Text(msg,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 13.5, height: 1.55, color: Color(Brand.secondary))),
+        ),
+      ],
+    );
+  }
+
+  Widget _tile(AppNotification n) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Brand.cardRadius),
+        border: Border.all(color: const Color(Brand.border)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Brand.cardRadius),
+          onTap: n.tenderId != null ? () => _open(n) : null,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+            decoration: n.read
+                ? null
+                : const BoxDecoration(
+                    border: Border(
+                        left: BorderSide(color: Color(Brand.teal), width: 3))),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                      color: Color(Brand.tint), shape: BoxShape.circle),
+                  child: Icon(_icon(n.type),
+                      size: 19, color: const Color(Brand.royal)),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(n.title,
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight:
+                                  n.read ? FontWeight.w600 : FontWeight.w800,
+                              color: const Color(Brand.navy))),
+                      if (n.body.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(n.body,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                height: 1.45,
+                                color: Color(Brand.secondary))),
+                      ],
+                      const SizedBox(height: 5),
+                      Text(_time(n.at),
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Color(Brand.muted))),
+                    ],
+                  ),
+                ),
+                if (n.tenderId != null)
+                  const Icon(PhosphorIconsRegular.caretRight,
+                      size: 17, color: Color(Brand.muted)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
