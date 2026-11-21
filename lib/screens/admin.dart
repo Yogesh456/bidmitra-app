@@ -45,7 +45,7 @@ class _SecretVersionTextState extends State<SecretVersionText> {
       behavior: HitTestBehavior.opaque,
       child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 24, vertical: 6),
-        child: Text('App version 1.12.0',
+        child: Text('App version 1.12.1',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
       ),
@@ -1633,6 +1633,50 @@ class _AdminVaultScreenState extends State<AdminVaultScreen> {
 
 // ---------------- Admin: E-Paper Review ----------------
 
+/// Poore newspaper page ki badi photo — crop galat lage to asal notice
+/// page par ungli se bada karke (zoom) jaanchne ke liye.
+class EpaperPageViewer extends StatelessWidget {
+  final Map<String, dynamic> candidate;
+  const EpaperPageViewer({super.key, required this.candidate});
+
+  @override
+  Widget build(BuildContext context) {
+    final url = mediaUrl('${candidate['pageUrl'] ?? ''}');
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: const Color(Brand.navy),
+        foregroundColor: Colors.white,
+        title: Text(
+            '${candidate['paper'] ?? 'E-Paper'} • Page ${candidate['page'] ?? ''}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+      ),
+      body: InteractiveViewer(
+        minScale: 1,
+        maxScale: 6,
+        child: Center(
+          child: Image.network(
+            url,
+            headers: {if (adminToken != null) 'X-Admin-Token': adminToken!},
+            fit: BoxFit.contain,
+            loadingBuilder: (_, child, progress) => progress == null
+                ? child
+                : const Center(
+                    child: CircularProgressIndicator(color: Colors.white)),
+            errorBuilder: (_, __, ___) => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                  'Poore page ki photo nahi mili. Page ki photo 15 din tak rehti hai, uske baad saaf ho jati hai.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 13)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AdminEpaperScreen extends StatefulWidget {
   const AdminEpaperScreen({super.key});
   @override
@@ -1762,7 +1806,22 @@ class _AdminEpaperScreenState extends State<AdminEpaperScreen> {
           ),
         ),
       ),
-      const SizedBox(height: 10),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => EpaperPageViewer(candidate: c))),
+          icon: const Icon(PhosphorIconsRegular.newspaper, size: 16),
+          label: const Text('Poora Page dekhiye',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          style: TextButton.styleFrom(
+              foregroundColor: const Color(Brand.royal),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2)),
+        ),
+      ),
+      const SizedBox(height: 4),
       Text((s['title'] ?? '').toString(),
           style: const TextStyle(
               fontSize: 15,
@@ -1999,7 +2058,24 @@ class _AdminEpaperEditScreenState extends State<AdminEpaperEditScreen> {
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           ),
-          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          EpaperPageViewer(candidate: widget.candidate))),
+              icon: const Icon(PhosphorIconsRegular.newspaper, size: 16),
+              label: const Text('Poora Page dekhiye',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              style: TextButton.styleFrom(
+                  foregroundColor: const Color(Brand.royal),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2)),
+            ),
+          ),
+          const SizedBox(height: 8),
           _field('Tender ka Naam *', _title),
           _field('Sangathan / Vibhag', _org),
           _field('Ref / NIT No.', _refNo),
