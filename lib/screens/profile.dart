@@ -179,7 +179,7 @@ class ProfileScreen extends StatelessWidget {
                         showAboutDialog(
                           context: context,
                           applicationName: 'BidMitra',
-                          applicationVersion: '1.10.0',
+                          applicationVersion: '1.11.0',
                           applicationLegalese:
                               'BidMitra — Your Partner from Bid to Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                         );

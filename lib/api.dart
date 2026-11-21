@@ -429,3 +429,13 @@ Future<void> adminTenderDelete(String id) async =>
 
 Future<Map<String, dynamic>> fetchAdminPortals() async =>
     _adminGet('/admin/portals');
+
+Future<Map<String, dynamic>> fetchAdminEpaper() async =>
+    _adminGet('/admin/epaper');
+
+Future<void> adminEpaperApprove(String id,
+        [Map<String, dynamic>? fields]) async =>
+    await _adminPost('/admin/epaper-approve', {'id': id, ...?fields});
+
+Future<void> adminEpaperReject(String id) async =>
+    await _adminPost('/admin/epaper-reject', {'id': id});

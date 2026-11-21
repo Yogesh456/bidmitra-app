@@ -44,7 +44,7 @@ class _SecretVersionTextState extends State<SecretVersionText> {
       behavior: HitTestBehavior.opaque,
       child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 24, vertical: 6),
-        child: Text('App version 1.10.0',
+        child: Text('App version 1.11.0',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Color(Brand.muted))),
       ),
@@ -225,6 +225,7 @@ class AdminHomeScreen extends StatefulWidget {
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   Map<String, dynamic>? _stats;
   String? _error;
+  int _epaperPending = 0;
 
   @override
   void initState() {
@@ -244,6 +245,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     }
+    try {
+      final ep = await fetchAdminEpaper();
+      if (mounted) {
+        setState(() => _epaperPending = (ep['pending'] as num?)?.toInt() ?? 0);
+      }
+    } catch (_) {}
   }
 
   Widget _statBox(String label, String value, IconData icon) {
@@ -386,6 +393,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             _tile(PhosphorIconsRegular.plusCircle, 'Manual Tender',
                 'Akhbaar/portal se mila tender jodiye',
                 const AdminTenderScreen()),
+            _tile(
+                PhosphorIconsRegular.newspaper,
+                'E-Paper Review',
+                'Akhbaar se aaye tender — photo jaanch kar approve kijiye',
+                const AdminEpaperScreen(),
+                badge: _epaperPending > 0 ? '$_epaperPending naye' : null),
             _tile(PhosphorIconsRegular.globe, 'Portal Directory',
                 'Manual check soochi, 55 portal aur 14 akhbaar',
                 const AdminDirectoryScreen()),
@@ -1608,6 +1621,485 @@ class _AdminVaultScreenState extends State<AdminVaultScreen> {
                     ]);
                   },
                 ),
+    );
+  }
+}
+
+// ---------------- Admin: E-Paper Review ----------------
+
+class AdminEpaperScreen extends StatefulWidget {
+  const AdminEpaperScreen({super.key});
+  @override
+  State<AdminEpaperScreen> createState() => _AdminEpaperScreenState();
+}
+
+class _AdminEpaperScreenState extends State<AdminEpaperScreen> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final r = await fetchAdminEpaper();
+      if (mounted) {
+        setState(() {
+          _items = ((r['candidates'] as List?) ?? [])
+              .map((e) => (e as Map).cast<String, dynamic>())
+              .toList();
+          _loading = false;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = e.toString();
+        });
+      }
+    }
+  }
+
+  Future<bool> _confirm(String title, String msg) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(msg),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Nahi')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Haan')),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _approve(Map<String, dynamic> c) async {
+    if (!await _confirm('Tender LIVE kijiye?',
+        'Ye tender approve hote hi app me sabko dikhne lagega. Photo se ank aur taarikh milaye hain na?')) {
+      return;
+    }
+    try {
+      await adminEpaperApprove((c['id'] ?? '').toString());
+      if (mounted) {
+        _snack(context, 'Tender LIVE ho gaya.');
+        _load();
+      }
+    } catch (e) {
+      if (mounted) _snack(context, e.toString());
+    }
+  }
+
+  Future<void> _reject(Map<String, dynamic> c) async {
+    if (!await _confirm(
+        'Hatayein?', 'Ye candidate review soochi se hat jayega.')) {
+      return;
+    }
+    try {
+      await adminEpaperReject((c['id'] ?? '').toString());
+      if (mounted) {
+        _snack(context, 'Candidate hata diya.');
+        _load();
+      }
+    } catch (e) {
+      if (mounted) _snack(context, e.toString());
+    }
+  }
+
+  Widget _candidateCard(Map<String, dynamic> c) {
+    final s = (c['suggested'] as Map?)?.cast<String, dynamic>() ?? {};
+    final status = (c['status'] ?? 'pending').toString();
+    final closing = DateTime.tryParse((s['closingAt'] ?? '').toString());
+    return _adminCard([
+      Row(children: [
+        const Icon(PhosphorIconsRegular.newspaper,
+            size: 17, color: Color(Brand.royal)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+              '${c['paper'] ?? ''} • ${c['date'] ?? ''} • Page ${c['page'] ?? ''}',
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(Brand.muted))),
+        ),
+        if (status == 'approved')
+          _badge('LIVE hai', Brand.teal)
+        else if (status == 'rejected')
+          _badge('Hataya gaya', Brand.danger)
+        else
+          _badge('Review baaki', Brand.danger),
+      ]),
+      const SizedBox(height: 10),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          '$kApiBase${c['cropUrl'] ?? ''}',
+          headers: {if (adminToken != null) 'X-Admin-Token': adminToken!},
+          fit: BoxFit.fitWidth,
+          errorBuilder: (_, __, ___) => const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text('Photo nahi khuli',
+                style: TextStyle(fontSize: 12, color: Color(Brand.danger))),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text((s['title'] ?? '').toString(),
+          style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(Brand.navy))),
+      if ((s['org'] ?? '').toString().isNotEmpty)
+        Text((s['org'] ?? '').toString(),
+            style:
+                const TextStyle(fontSize: 13, color: Color(Brand.muted))),
+      const SizedBox(height: 6),
+      Text(
+          'Laagat: ${fmtInrFull((s['valueInr'] as num?)?.toInt())} • EMD: ${fmtInrFull((s['emdInr'] as num?)?.toInt())}',
+          style: const TextStyle(fontSize: 13)),
+      Text(
+          'Aakhri taarikh: ${closing != null ? fmtDate(closing) : '—'} • ${s['state'] ?? ''}',
+          style: const TextStyle(fontSize: 13)),
+      if (status == 'pending') ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => _approve(c),
+              icon: const Icon(PhosphorIconsRegular.check, size: 17),
+              label: const Text('Approve'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final done = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => AdminEpaperEditScreen(candidate: c)),
+                );
+                if (done == true && mounted) _load();
+              },
+              icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 17),
+              label: const Text('Sudhariye'),
+            ),
+          ),
+          IconButton(
+            onPressed: () => _reject(c),
+            icon: const Icon(PhosphorIconsRegular.trash,
+                color: Color(Brand.danger)),
+            tooltip: 'Hatayein',
+          ),
+        ]),
+      ],
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(Brand.bg),
+      appBar: AppBar(title: const Text('E-Paper Review')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+                'Roz subah system akhbaaron se tender notice nikal kar yahan rakhta hai. Kuch bhi apne aap LIVE nahi hota — photo se details milayiye, phir Approve kijiye.',
+                style: TextStyle(fontSize: 13, color: Color(Brand.muted))),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator()))
+            else if (_error != null)
+              _adminCard([
+                Text('Data nahi aaya: $_error',
+                    style: const TextStyle(
+                        fontSize: 13, color: Color(Brand.danger)))
+              ])
+            else if (_items.isEmpty)
+              _adminCard([
+                const Text('Abhi koi candidate nahi hai.',
+                    style: TextStyle(fontSize: 13))
+              ])
+            else
+              ..._items.map(_candidateCard),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AdminEpaperEditScreen extends StatefulWidget {
+  final Map<String, dynamic> candidate;
+  const AdminEpaperEditScreen({super.key, required this.candidate});
+  @override
+  State<AdminEpaperEditScreen> createState() => _AdminEpaperEditScreenState();
+}
+
+class _AdminEpaperEditScreenState extends State<AdminEpaperEditScreen> {
+  final _title = TextEditingController();
+  final _org = TextEditingController();
+  final _refNo = TextEditingController();
+  final _district = TextEditingController();
+  final _location = TextEditingController();
+  final _value = TextEditingController();
+  final _emd = TextEditingController();
+  final _url = TextEditingController();
+  AppMeta? _meta;
+  String _sector = 'other';
+  String _state = 'Chhattisgarh';
+  String _type = 'Works';
+  DateTime? _closingDate;
+  TimeOfDay? _closingTime;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s =
+        (widget.candidate['suggested'] as Map?)?.cast<String, dynamic>() ??
+            {};
+    _title.text = (s['title'] ?? '').toString();
+    _org.text = (s['org'] ?? '').toString();
+    _refNo.text = (s['refNo'] ?? '').toString();
+    _district.text = (s['district'] ?? '').toString();
+    _location.text = (s['location'] ?? '').toString();
+    _value.text = s['valueInr'] != null ? '${(s['valueInr'] as num).toInt()}' : '';
+    _emd.text = s['emdInr'] != null ? '${(s['emdInr'] as num).toInt()}' : '';
+    _url.text = (s['portalUrl'] ?? '').toString();
+    _sector = (s['sector'] ?? 'other').toString();
+    _state = (s['state'] ?? 'Chhattisgarh').toString();
+    _type = (s['type'] ?? 'Works').toString();
+    final cl = DateTime.tryParse((s['closingAt'] ?? '').toString())?.toLocal();
+    if (cl != null) {
+      _closingDate = DateTime(cl.year, cl.month, cl.day);
+      _closingTime = TimeOfDay(hour: cl.hour, minute: cl.minute);
+    }
+    _initMeta();
+  }
+
+  Future<void> _initMeta() async {
+    try {
+      final m = await fetchMeta();
+      if (mounted) setState(() => _meta = m);
+    } catch (_) {}
+  }
+
+  String _p2(int v) => v.toString().padLeft(2, '0');
+
+  Future<void> _save() async {
+    if (_title.text.trim().length < 10) {
+      _snack(context, 'Tender ka naam kam se kam 10 akshar ka daliye.');
+      return;
+    }
+    if (_closingDate == null || _closingTime == null) {
+      _snack(context, 'Aakhri taarikh aur samay chunein.');
+      return;
+    }
+    final dt = DateTime(_closingDate!.year, _closingDate!.month,
+        _closingDate!.day, _closingTime!.hour, _closingTime!.minute);
+    if (dt.isBefore(DateTime.now())) {
+      _snack(context, 'Aakhri taarikh aane wali honi chahiye.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await adminEpaperApprove((widget.candidate['id'] ?? '').toString(), {
+        'title': _title.text.trim(),
+        'org': _org.text.trim(),
+        'refNo': _refNo.text.trim(),
+        'type': _type,
+        'sector': _sector,
+        'state': _state,
+        'district': _district.text.trim(),
+        'location': _location.text.trim(),
+        'valueInr': _value.text.trim(),
+        'emdInr': _emd.text.trim(),
+        'portalUrl': _url.text.trim(),
+        'closingAt':
+            '${dt.year}-${_p2(dt.month)}-${_p2(dt.day)}T${_p2(dt.hour)}:${_p2(dt.minute)}',
+      });
+      if (mounted) {
+        _snack(context, 'Tender LIVE ho gaya.');
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) _snack(context, e.toString());
+    }
+    if (mounted) setState(() => _saving = false);
+  }
+
+  Widget _field(String label, TextEditingController c,
+      {TextInputType? kb}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextField(
+        controller: c,
+        keyboardType: kb,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          isDense: true,
+          filled: true,
+          fillColor: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sectors = _meta?.sectors ?? [];
+    final states = _meta?.states.map((s) => s.name).toList() ?? [];
+    if (sectors.isNotEmpty && !sectors.any((s) => s.key == _sector)) {
+      _sector = sectors.first.key;
+    }
+    if (states.isNotEmpty && !states.contains(_state)) {
+      _state = states.first;
+    }
+    return Scaffold(
+      backgroundColor: const Color(Brand.bg),
+      appBar: AppBar(title: const Text('Details Sudhariye')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(
+              '$kApiBase${widget.candidate['cropUrl'] ?? ''}',
+              headers: {
+                if (adminToken != null) 'X-Admin-Token': adminToken!
+              },
+              fit: BoxFit.fitWidth,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _field('Tender ka Naam *', _title),
+          _field('Sangathan / Vibhag', _org),
+          _field('Ref / NIT No.', _refNo),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: DropdownButtonFormField<String>(
+              initialValue: _type,
+              decoration: const InputDecoration(
+                  labelText: 'Type',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                  filled: true,
+                  fillColor: Colors.white),
+              items: const ['Works', 'Goods', 'Services']
+                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                  .toList(),
+              onChanged: (v) => setState(() => _type = v ?? 'Works'),
+            ),
+          ),
+          if (sectors.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: DropdownButtonFormField<String>(
+                initialValue: _sector,
+                decoration: const InputDecoration(
+                    labelText: 'Category / Sector *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white),
+                items: sectors
+                    .map((s) =>
+                        DropdownMenuItem(value: s.key, child: Text(s.label)))
+                    .toList(),
+                onChanged: (v) => setState(() => _sector = v ?? _sector),
+              ),
+            ),
+          if (states.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: DropdownButtonFormField<String>(
+                initialValue: _state,
+                decoration: const InputDecoration(
+                    labelText: 'Rajya *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white),
+                items: states
+                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) => setState(() => _state = v ?? _state),
+              ),
+            ),
+          _field('Zila', _district),
+          _field('Jagah / Shahar', _location),
+          _field('Anumaanit Laagat (₹)', _value,
+              kb: TextInputType.number),
+          _field('EMD (₹)', _emd, kb: TextInputType.number),
+          _field('Website / Portal Link', _url),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(PhosphorIconsRegular.calendarBlank, size: 17),
+                label: Text(_closingDate == null
+                    ? 'Aakhri Taarikh *'
+                    : fmtDate(_closingDate)),
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _closingDate ??
+                        DateTime.now().add(const Duration(days: 7)),
+                    firstDate: DateTime.now(),
+                    lastDate:
+                        DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (d != null) setState(() => _closingDate = d);
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(PhosphorIconsRegular.clock, size: 17),
+                label: Text(_closingTime == null
+                    ? 'Samay *'
+                    : _closingTime!.format(context)),
+                onPressed: () async {
+                  final t = await showTimePicker(
+                    context: context,
+                    initialTime: _closingTime ??
+                        const TimeOfDay(hour: 17, minute: 0),
+                  );
+                  if (t != null) setState(() => _closingTime = t);
+                },
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: const Icon(PhosphorIconsRegular.check, size: 18),
+            label: Text(_saving ? 'Ho raha hai…' : 'Approve — Tender LIVE kijiye'),
+          ),
+        ],
+      ),
     );
   }
 }
