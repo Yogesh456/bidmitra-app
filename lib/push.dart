@@ -95,7 +95,8 @@ class Push {
     }
     try {
       final r = await fetchNotifications();
-      unread.value = r.unread;
+      unread.value =
+          r.items.where((n) => !n.read && n.type != 'admin').length;
     } catch (_) {}
   }
 

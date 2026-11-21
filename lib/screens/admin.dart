@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../models.dart';
 import '../utils.dart';
+import 'notifications.dart';
 
 // ---------------- Gupt Admin Pravesh ----------------
 // Profile me "App version" par 7 baar tap karne se hi Admin Login khulta hai —
@@ -399,6 +400,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 'Akhbaar se aaye tender — photo jaanch kar approve kijiye',
                 const AdminEpaperScreen(),
                 badge: _epaperPending > 0 ? '$_epaperPending naye' : null),
+            _tile(
+                PhosphorIconsRegular.bellRinging,
+                'Admin Suchnayein',
+                'E-Paper aur manual-check ki suchnaein (user suchi se alag)',
+                NotificationsScreen(adminOnly: true, onOpenTender: (_) {})),
             _tile(PhosphorIconsRegular.globe, 'Portal Directory',
                 'Manual check soochi, 55 portal aur 14 akhbaar',
                 const AdminDirectoryScreen()),

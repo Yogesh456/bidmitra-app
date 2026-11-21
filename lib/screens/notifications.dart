@@ -13,7 +13,9 @@ import '../widgets.dart';
 /// Push (FCM) se phone par bhi yahi suchnaein aati hain.
 class NotificationsScreen extends StatefulWidget {
   final void Function(Tender) onOpenTender;
-  const NotificationsScreen({super.key, required this.onOpenTender});
+  final bool adminOnly;
+  const NotificationsScreen(
+      {super.key, required this.onOpenTender, this.adminOnly = false});
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -46,10 +48,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final r = await fetchNotifications();
       if (!mounted) return;
       setState(() {
-        _items = r.items;
+        _items = r.items
+            .where((n) =>
+                widget.adminOnly ? n.type == 'admin' : n.type != 'admin')
+            .toList();
         _loading = false;
       });
-      Push.unread.value = 0;
+      if (!widget.adminOnly) Push.unread.value = 0;
       // Screen khul gaya = sab padha hua (rang is baar ke snapshot me rahega)
       markNotificationsRead().catchError((_) {});
     } catch (_) {
@@ -107,8 +112,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         backgroundColor: const Color(Brand.navy),
         foregroundColor: Colors.white,
-        title: const Text('Notifications',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        title: Text(widget.adminOnly ? 'Admin Suchnayein' : 'Notifications',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         elevation: 0,
       ),
       body: _loading
@@ -119,8 +124,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? _emptyView(
                       'Suchnaein dekhne ke liye pehle Login kijiye — aapke sector ke naye tender, request update aur expert jawab yahi milenge.')
                   : _items.isEmpty
-                      ? _emptyView(
-                          'Abhi koi suchna nahi hai. Profile me apni categories chuniye — unke naye tender aate hi yahan aur phone par suchna milegi.')
+                      ? _emptyView(widget.adminOnly
+                          ? 'Abhi koi admin suchna nahi hai. E-Paper ke naye tender aur manual-check reminder yahan aayenge.'
+                          : 'Abhi koi suchna nahi hai. Profile me apni categories chuniye — unke naye tender aate hi yahan aur phone par suchna milegi.')
                       : RefreshIndicator(
                           onRefresh: _load,
                           color: const Color(Brand.royal),
