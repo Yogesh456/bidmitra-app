@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
 
 // BidMitra ka apna server (WebDedis VPS) — app yahi se live tender padhta hai.
@@ -333,3 +334,98 @@ Future<void> markNotificationsRead({String? id}) async {
 Future<void> registerFcmToken(String token) async {
   await _postJson('/fcm/token', {'token': token});
 }
+
+// ---------- Admin (gupt login — Profile me version par 7 baar tap) ----------
+// Admin token user token se bilkul alag hai; sirf is device par rehta hai.
+String? adminToken;
+
+Future<void> adminLoadSaved() async {
+  final prefs = await SharedPreferences.getInstance();
+  adminToken = prefs.getString('admin_token');
+}
+
+Future<void> adminLogin(String password) async {
+  final body = await _postJson('/admin/login', {'password': password});
+  adminToken = (body['adminToken'] ?? '').toString();
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('admin_token', adminToken!);
+}
+
+Future<void> adminLogoutSaved() async {
+  adminToken = null;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('admin_token');
+}
+
+Future<Map<String, dynamic>> _adminGet(String path) async {
+  final res = await http.get(Uri.parse('$kApiBase$path'), headers: {
+    if (adminToken != null) 'X-Admin-Token': adminToken!,
+  }).timeout(const Duration(seconds: 25));
+  return _decode(res);
+}
+
+Future<Map<String, dynamic>> _adminPost(
+    String path, Map<String, dynamic> data) async {
+  final res = await http
+      .post(Uri.parse('$kApiBase$path'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (adminToken != null) 'X-Admin-Token': adminToken!,
+          },
+          body: jsonEncode(data))
+      .timeout(const Duration(seconds: 30));
+  return _decode(res);
+}
+
+List<Map<String, dynamic>> _mapList(dynamic v) => ((v as List?) ?? [])
+    .map((e) => (e as Map).cast<String, dynamic>())
+    .toList();
+
+Future<Map<String, dynamic>> fetchAdminStats() async =>
+    (await _adminGet('/admin/stats'))['stats'] as Map<String, dynamic>;
+
+Future<List<Map<String, dynamic>>> fetchAdminUsers(String q) async =>
+    _mapList((await _adminGet(
+            '/admin/users${q.trim().isEmpty ? '' : '?q=${Uri.encodeComponent(q.trim())}'}'))
+        ['users']);
+
+Future<void> adminSetPlan(String number, String plan) async =>
+    await _adminPost('/admin/plan', {'number': number, 'plan': plan});
+
+Future<void> adminPwReset(String number) async =>
+    await _adminPost('/admin/pw-reset', {'number': number});
+
+Future<List<Map<String, dynamic>>> fetchAdminRequests(String status) async =>
+    _mapList((await _adminGet(
+            '/admin/requests${status.isEmpty ? '' : '?status=${Uri.encodeComponent(status)}'}'))
+        ['requests']);
+
+Future<void> adminSetRequestStatus(String id, String status) async =>
+    await _adminPost('/admin/request-status', {'id': id, 'status': status});
+
+Future<List<Map<String, dynamic>>> fetchAdminChats() async =>
+    _mapList((await _adminGet('/admin/chats'))['chats']);
+
+Future<List<ChatMsg>> fetchAdminChat(String number) async =>
+    ((await _adminGet('/admin/chat?number=$number'))['messages'] as List? ??
+            [])
+        .map((e) => ChatMsg.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+Future<void> adminChatReply(String number, String text) async =>
+    await _adminPost('/admin/chat-reply', {'number': number, 'text': text});
+
+Future<List<Map<String, dynamic>>> fetchAdminVault() async =>
+    _mapList((await _adminGet('/admin/vault'))['vault']);
+
+Future<List<Map<String, dynamic>>> fetchAdminManualTenders() async =>
+    _mapList((await _adminGet('/admin/manual-tenders'))['tenders']);
+
+Future<void> adminTenderAdd(Map<String, dynamic> fields) async =>
+    await _adminPost('/admin/tender-add', fields);
+
+Future<void> adminTenderDelete(String id) async =>
+    await _adminPost('/admin/tender-delete', {'id': id});
+
+Future<Map<String, dynamic>> fetchAdminPortals() async =>
+    _adminGet('/admin/portals');

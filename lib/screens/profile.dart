@@ -6,6 +6,7 @@ import '../models.dart';
 import '../session.dart';
 import '../utils.dart';
 import '../widgets.dart';
+import 'admin.dart';
 import 'agent_intro.dart';
 import 'alerts.dart';
 import 'business_profile.dart';
@@ -178,7 +179,7 @@ class ProfileScreen extends StatelessWidget {
                         showAboutDialog(
                           context: context,
                           applicationName: 'BidMitra',
-                          applicationVersion: '1.8.0',
+                          applicationVersion: '1.10.0',
                           applicationLegalese:
                               'BidMitra — Your Partner from Bid to Win.\nPoore India ke live sarkari tender, ek hi jagah. Data sarkari portalon se khud jama kiya jata hai.',
                         );
@@ -204,11 +205,12 @@ class ProfileScreen extends StatelessWidget {
                     ],
                     const SizedBox(height: 10),
                     Text(
-                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain\nApp version 1.8.0',
+                      '${bookmarks.all.length} tender save • ${myBids.count} bids track ho rahi hain',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           fontSize: 12, height: 1.5, color: Color(Brand.muted)),
                     ),
+                    const SecretVersionText(),
                   ],
                 ),
               ),
@@ -309,11 +311,7 @@ class ProfileScreen extends StatelessWidget {
                         TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'App version 1.8.0',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Color(Brand.muted)),
-              ),
+              const SecretVersionText(),
             ],
           ),
         ),
